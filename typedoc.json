@@ -1,0 +1,42 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "extends": "../../tooling/docs/typedoc.base.json",
+  "name": "@fungi.computer/session-wire",
+  "entryPoints": [
+    "src/client.ts",
+    "src/http.ts",
+    "src/effect.ts",
+    "src/effect-client.ts",
+    "src/errors.ts",
+    "src/model-preference.ts",
+    "src/extensions.ts",
+    "src/client-visitor.ts",
+    "src/client-boundary.ts",
+    "src/client-wire.ts",
+    "src/frames.ts",
+    "src/host-meta.ts",
+    "src/messages.ts",
+    "src/origin.ts",
+    "src/json-value.ts",
+    "src/session-attention.ts",
+    "src/session-liveness.ts",
+    "src/settlement.ts",
+    "src/failure.ts",
+    "src/extension-client.ts",
+    "src/extension-contract.ts",
+    "src/remote-client.ts"
+  ],
+  "tsconfig": "tsconfig.build.json",
+  "out": "docs/api",
+  "requiredToBeDocumented": [
+    "Enum",
+    "EnumMember",
+    "Variable",
+    "Function",
+    "Class",
+    "Interface",
+    "Method",
+    "Accessor",
+    "TypeAlias"
+  ]
+}

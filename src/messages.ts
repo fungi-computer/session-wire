@@ -1,0 +1,212 @@
+import * as Schema from "effect/Schema";
+import { ModelFailureSchema } from "@fungi.computer/mule/effect";
+import type {
+  ImageContent,
+  JsonValue,
+  SystemMessage,
+  TextContent,
+  ThinkingContent,
+  ToolCall,
+  ToolResultMessage,
+  Usage,
+  UserMessage,
+} from "@earendil-works/pi-ai";
+import type { ModelMessage } from "./client.js";
+/** Pi JSON values retained in provider and tool metadata. */
+export const jsonValue: Schema.Codec<JsonValue> = Schema.suspend(() =>
+  Schema.Union([
+    Schema.String,
+    Schema.Number,
+    Schema.Boolean,
+    Schema.Null,
+    Schema.Array(jsonValue),
+    Schema.Record(Schema.String, jsonValue),
+  ]),
+);
+/** Provider-native text with its optional replay signature. */
+export const textContent: Schema.Codec<TextContent> = Schema.Struct({
+  type: Schema.Literal("text"),
+  text: Schema.String,
+  textSignature: Schema.optionalKey(Schema.String),
+});
+const thinkingContent: Schema.Codec<ThinkingContent> = Schema.Struct({
+  type: Schema.Literal("thinking"),
+  thinking: Schema.String,
+  thinkingSignature: Schema.optionalKey(Schema.String),
+  redacted: Schema.optionalKey(Schema.Boolean),
+});
+/** Provider-native encoded image and media type. */
+export const imageContent: Schema.Codec<ImageContent> = Schema.Struct({
+  type: Schema.Literal("image"),
+  data: Schema.String,
+  mimeType: Schema.String,
+});
+/** A provider tool-call intention with its replay metadata. */
+export const StoredToolCallSchema: Schema.Codec<ToolCall> = Schema.Struct({
+  type: Schema.Literal("toolCall"),
+  id: Schema.String,
+  name: Schema.String,
+  arguments: Schema.Record(Schema.String, jsonValue),
+  thoughtSignature: Schema.optionalKey(Schema.String),
+  namespace: Schema.optionalKey(Schema.String),
+  argumentsError: Schema.optionalKey(Schema.String),
+});
+/** Provider-native usage grammar shared by stored messages and settlement facts. */
+export const usage: Schema.Codec<Usage> = Schema.Struct({
+  input: Schema.Number,
+  output: Schema.Number,
+  cacheRead: Schema.Number,
+  cacheWrite: Schema.Number,
+  cacheWrite1h: Schema.optionalKey(Schema.Number),
+  reasoning: Schema.optionalKey(Schema.Number),
+  totalTokens: Schema.Number,
+  cost: Schema.Struct({
+    input: Schema.Number,
+    output: Schema.Number,
+    cacheRead: Schema.Number,
+    cacheWrite: Schema.Number,
+    total: Schema.Number,
+    totalFromProvider: Schema.optionalKey(Schema.Boolean),
+  }),
+});
+/** Provider-native user text or multimodal content. */
+export const userMessage: Schema.Codec<UserMessage> = Schema.Struct({
+  role: Schema.Literal("user"),
+  content: Schema.Union([
+    Schema.String,
+    Schema.mutable(Schema.Array(Schema.Union([textContent, imageContent]))),
+  ]),
+  timestamp: Schema.Number,
+});
+/** Plain user text retained as an admitted prompt. */
+export const promptMessage = Schema.Struct({
+  role: Schema.Literal("user"),
+  content: Schema.String,
+  timestamp: Schema.Number,
+});
+type StoredPiTool = NonNullable<SystemMessage["toolsAdded"]>[number];
+const storedToolParameters: Schema.Codec<StoredPiTool["parameters"]> =
+  Schema.Record(Schema.String, jsonValue);
+const storedToolSampling: Schema.Codec<
+  NonNullable<StoredPiTool["constrainedSampling"]>
+> = Schema.Union([
+  Schema.Literal(false),
+  Schema.Struct({
+    type: Schema.Literal("json_schema"),
+    strict: Schema.Literals(["prefer", "require"]),
+  }),
+  Schema.Struct({
+    type: Schema.Literal("grammar"),
+    variants: Schema.Struct({
+      openai_lark: Schema.optionalKey(Schema.String),
+      openai_regex: Schema.optionalKey(Schema.String),
+    }),
+  }),
+]);
+const storedPiTool: Schema.Codec<StoredPiTool> = Schema.Struct({
+  name: Schema.String,
+  description: Schema.String,
+  parameters: storedToolParameters,
+  constrainedSampling: Schema.optionalKey(storedToolSampling),
+});
+const systemMessage: Schema.Codec<SystemMessage> = Schema.Struct({
+  role: Schema.Literal("system"),
+  content: Schema.Union([
+    Schema.String,
+    Schema.mutable(Schema.Array(textContent)),
+  ]),
+  sections: Schema.optionalKey(
+    Schema.Record(Schema.String, Schema.Union([Schema.String, Schema.Null])),
+  ),
+  toolsAdded: Schema.optionalKey(Schema.mutable(Schema.Array(storedPiTool))),
+  toolsRemoved: Schema.optionalKey(
+    Schema.mutable(Schema.Array(Schema.Struct({ name: Schema.String }))),
+  ),
+  timestamp: Schema.Number,
+});
+const assistantMessage: Schema.Codec<
+  Extract<ModelMessage, { role: "assistant" }>
+> = Schema.Struct({
+  role: Schema.Literal("assistant"),
+  content: Schema.mutable(
+    Schema.Array(
+      Schema.Union([textContent, thinkingContent, StoredToolCallSchema]),
+    ),
+  ),
+  api: Schema.String,
+  provider: Schema.String,
+  model: Schema.String,
+  responseModel: Schema.optionalKey(Schema.String),
+  responseId: Schema.optionalKey(Schema.String),
+  diagnostics: Schema.optionalKey(
+    Schema.mutable(
+      Schema.Array(
+        Schema.Struct({
+          type: Schema.String,
+          timestamp: Schema.Number,
+          error: Schema.optionalKey(
+            Schema.Struct({
+              name: Schema.optionalKey(Schema.String),
+              message: Schema.String,
+              stack: Schema.optionalKey(Schema.String),
+              code: Schema.optionalKey(
+                Schema.Union([Schema.String, Schema.Number]),
+              ),
+            }),
+          ),
+          details: Schema.optionalKey(Schema.Record(Schema.String, jsonValue)),
+        }),
+      ),
+    ),
+  ),
+  usage,
+  stopReason: Schema.Literals([
+    "pending",
+    "stop",
+    "length",
+    "toolUse",
+    "error",
+    "aborted",
+    "deferred",
+  ]),
+  deferred: Schema.optionalKey(
+    Schema.Struct({
+      provider: Schema.String,
+      modelId: Schema.String,
+      api: Schema.String,
+      id: Schema.String,
+      expiresAt: Schema.optionalKey(Schema.Number),
+      pollAfterMs: Schema.optionalKey(Schema.Number),
+      data: Schema.optionalKey(jsonValue),
+    }),
+  ),
+  errorMessage: Schema.optionalKey(Schema.String),
+  providerError: Schema.optionalKey(Schema.String),
+  modelFailure: Schema.optionalKey(ModelFailureSchema),
+  rawStopReason: Schema.optionalKey(Schema.String),
+  providerThinkingLevel: Schema.optionalKey(Schema.String),
+  endTurn: Schema.optionalKey(Schema.Boolean),
+  timestamp: Schema.Number,
+  durationMs: Schema.optionalKey(Schema.Number),
+});
+const toolResultMessage: Schema.Codec<Omit<ToolResultMessage, "details">> =
+  Schema.Struct({
+    role: Schema.Literal("toolResult"),
+    toolCallId: Schema.String,
+    toolName: Schema.String,
+    content: Schema.mutable(
+      Schema.Array(Schema.Union([textContent, imageContent])),
+    ),
+    usage: Schema.optionalKey(usage),
+    isError: Schema.Boolean,
+    timestamp: Schema.Number,
+    durationMs: Schema.optionalKey(Schema.Number),
+  });
+
+/** Model content only; application data is carried by the surrounding entry. */
+export const StoredPiMessageSchema: Schema.Codec<ModelMessage> = Schema.Union([
+  systemMessage,
+  userMessage,
+  assistantMessage,
+  toolResultMessage,
+]);

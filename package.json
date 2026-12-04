@@ -1,0 +1,161 @@
+{
+  "name": "@fungi.computer/session-wire",
+  "version": "0.0.1",
+  "author": "Levi <levi@technomancy.dev>",
+  "private": false,
+  "description": "Engine-neutral Session contracts, HTTP and SSE transport, and remote client",
+  "type": "module",
+  "exports": {
+    "./client-boundary": {
+      "types": "./dist/client-boundary.d.ts",
+      "import": "./dist/client-boundary.js"
+    },
+    "./client-visitor": {
+      "types": "./dist/client-visitor.d.ts",
+      "import": "./dist/client-visitor.js"
+    },
+    "./client-wire": {
+      "types": "./dist/client-wire.d.ts",
+      "import": "./dist/client-wire.js"
+    },
+    ".": {
+      "types": "./dist/client.d.ts",
+      "import": "./dist/client.js"
+    },
+    "./effect-client": {
+      "types": "./dist/effect-client.d.ts",
+      "import": "./dist/effect-client.js"
+    },
+    "./effect": {
+      "types": "./dist/effect.d.ts",
+      "import": "./dist/effect.js"
+    },
+    "./errors": {
+      "types": "./dist/errors.d.ts",
+      "import": "./dist/errors.js"
+    },
+    "./extension-client": {
+      "types": "./dist/extension-client.d.ts",
+      "import": "./dist/extension-client.js"
+    },
+    "./extension-contract": {
+      "types": "./dist/extension-contract.d.ts",
+      "import": "./dist/extension-contract.js"
+    },
+    "./extensions": {
+      "types": "./dist/extensions.d.ts",
+      "import": "./dist/extensions.js"
+    },
+    "./failure": {
+      "types": "./dist/failure.d.ts",
+      "import": "./dist/failure.js"
+    },
+    "./frames": {
+      "types": "./dist/frames.d.ts",
+      "import": "./dist/frames.js"
+    },
+    "./host-meta": {
+      "types": "./dist/host-meta.d.ts",
+      "import": "./dist/host-meta.js"
+    },
+    "./http-routes": {
+      "types": "./dist/http-routes.d.ts",
+      "import": "./dist/http-routes.js"
+    },
+    "./http": {
+      "types": "./dist/http.d.ts",
+      "import": "./dist/http.js"
+    },
+    "./json-value": {
+      "types": "./dist/json-value.d.ts",
+      "import": "./dist/json-value.js"
+    },
+    "./messages": {
+      "types": "./dist/messages.d.ts",
+      "import": "./dist/messages.js"
+    },
+    "./model-preference": {
+      "types": "./dist/model-preference.d.ts",
+      "import": "./dist/model-preference.js"
+    },
+    "./origin": {
+      "types": "./dist/origin.d.ts",
+      "import": "./dist/origin.js"
+    },
+    "./remote-client": {
+      "types": "./dist/remote-client.d.ts",
+      "import": "./dist/remote-client.js"
+    },
+    "./session-attention": {
+      "types": "./dist/session-attention.d.ts",
+      "import": "./dist/session-attention.js"
+    },
+    "./session-liveness": {
+      "types": "./dist/session-liveness.d.ts",
+      "import": "./dist/session-liveness.js"
+    },
+    "./settlement": {
+      "types": "./dist/settlement.d.ts",
+      "import": "./dist/settlement.js"
+    }
+  },
+  "scripts": {
+    "build": "pnpm run clean && tsc -p tsconfig.build.json",
+    "clean": "node --input-type=module --eval \"import { rm } from 'node:fs/promises'; await rm('dist', { recursive: true, force: true });\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "format:check": "node ../../tooling/repository/scripts/format-package-check.mjs",
+    "lint:anti-slop": "node ../../tooling/repository/scripts/lint-package-anti-slop.mjs",
+    "lint": "eslint src test vitest.config.ts --max-warnings=0 && ../../node_modules/.bin/oxlint --config ../../oxlint.config.ts --deny-warnings src test vitest.config.ts",
+    "pack": "mkdir -p ../../.botanical/session-wire-pack && pnpm pack --pack-destination ../../.botanical/session-wire-pack",
+    "stranger": "tsx ../../tooling/repository/src/artifacts/cli.ts --repo-root ../.. .",
+    "smoke": "node test/stranger/runtime.mjs",
+    "prepack": "node scripts/prepare-package.mjs",
+    "docs": "tsx ../../tooling/repository/src/docs/cli.ts check --root ../..",
+    "docs:write": "tsx ../../tooling/repository/src/docs/cli.ts write --root ../..",
+    "test": "pnpm run test:unit",
+    "test:unit": "vitest run"
+  },
+  "dependencies": {
+    "@earendil-works/pi-ai": "1.5.2",
+    "@fungi.computer/cairn": "workspace:*",
+    "@fungi.computer/mycelium": "workspace:*",
+    "@fungi.computer/mule": "workspace:*",
+    "@fungi.computer/agar": "workspace:*",
+    "effect": "4.0.2",
+    "hono": "4.13.5"
+  },
+  "devDependencies": {
+    "@types/node": "24.13.3",
+    "typescript": "5.9.3",
+    "vitest": "4.1.11",
+    "tsx": "4.23.12"
+  },
+  "license": "MIT",
+  "botanical": {
+    "role": "package",
+    "operations": {
+      "lint": "required",
+      "typecheck": "required",
+      "build": "required",
+      "test": "required",
+      "docs": "required",
+      "pack": "required",
+      "smoke": "required",
+      "stranger": "required"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fungi-computer/session-wire.git"
+  },
+  "files": [
+    "dist",
+    "docs/api",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "directory": ".botanical/package",
+    "linkDirectory": false
+  }
+}

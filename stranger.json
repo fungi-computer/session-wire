@@ -1,0 +1,128 @@
+{
+  "expectedTarballFiles": [
+    "package/LICENSE",
+    "package/README.md",
+    "package/dist/capabilities.d.ts",
+    "package/dist/capabilities.js",
+    "package/dist/client-boundary.d.ts",
+    "package/dist/client-boundary.js",
+    "package/dist/client-visitor.d.ts",
+    "package/dist/client-visitor.js",
+    "package/dist/client-wire.d.ts",
+    "package/dist/client-wire.js",
+    "package/dist/client.d.ts",
+    "package/dist/client.js",
+    "package/dist/effect-client.d.ts",
+    "package/dist/effect-client.js",
+    "package/dist/effect.d.ts",
+    "package/dist/effect.js",
+    "package/dist/errors.d.ts",
+    "package/dist/errors.js",
+    "package/dist/extension-client.d.ts",
+    "package/dist/extension-client.js",
+    "package/dist/extension-contract.d.ts",
+    "package/dist/extension-contract.js",
+    "package/dist/extensions.d.ts",
+    "package/dist/extensions.js",
+    "package/dist/failure.d.ts",
+    "package/dist/failure.js",
+    "package/dist/frames.d.ts",
+    "package/dist/frames.js",
+    "package/dist/host-meta.d.ts",
+    "package/dist/host-meta.js",
+    "package/dist/http-routes.d.ts",
+    "package/dist/http-routes.js",
+    "package/dist/http.d.ts",
+    "package/dist/http.js",
+    "package/dist/json-value.d.ts",
+    "package/dist/json-value.js",
+    "package/dist/messages.d.ts",
+    "package/dist/messages.js",
+    "package/dist/model-preference.d.ts",
+    "package/dist/model-preference.js",
+    "package/dist/origin.d.ts",
+    "package/dist/origin.js",
+    "package/dist/remote-client.d.ts",
+    "package/dist/remote-client.js",
+    "package/dist/session-attention.d.ts",
+    "package/dist/session-attention.js",
+    "package/dist/session-liveness.d.ts",
+    "package/dist/session-liveness.js",
+    "package/dist/settlement.d.ts",
+    "package/dist/settlement.js",
+    "package/docs/api/README.md",
+    "package/docs/api/client-boundary.md",
+    "package/docs/api/client-visitor.md",
+    "package/docs/api/client-wire.md",
+    "package/docs/api/client.md",
+    "package/docs/api/effect-client.md",
+    "package/docs/api/effect.md",
+    "package/docs/api/errors.md",
+    "package/docs/api/extension-client.md",
+    "package/docs/api/extension-contract.md",
+    "package/docs/api/extensions.md",
+    "package/docs/api/failure.md",
+    "package/docs/api/frames.md",
+    "package/docs/api/host-meta.md",
+    "package/docs/api/http.md",
+    "package/docs/api/json-value.md",
+    "package/docs/api/messages.md",
+    "package/docs/api/model-preference.md",
+    "package/docs/api/origin.md",
+    "package/docs/api/remote-client.md",
+    "package/docs/api/session-attention.md",
+    "package/docs/api/session-liveness.md",
+    "package/docs/api/settlement.md",
+    "package/package.json"
+  ],
+  "localDependencies": ["../agar", "../cairn", "../mule", "../mycelium"],
+  "runtimeFixture": "test/stranger/runtime.mjs",
+  "typechecks": [
+    {
+      "fixture": "test/stranger/consumer.mts"
+    }
+  ],
+  "consumerDevDependencies": {
+    "@types/node": "24.13.3",
+    "@earendil-works/pi-ai": "1.5.2"
+  },
+  "docs": {
+    "sigil": "list",
+    "home": {
+      "lead": "Use one Session transport across engine implementations.",
+      "example": {
+        "file": "home.ts",
+        "title": "Connect to an Agent",
+        "caption": "Supply a host-owned fetch and discover the deployed engine\u2019s capabilities."
+      },
+      "ladder": {
+        "start": [
+          {
+            "title": "Quickstart",
+            "href": "/quickstart/",
+            "description": "Run the first example and read its host requirements."
+          }
+        ],
+        "tasks": [
+          {
+            "title": "Examples",
+            "href": "/examples/",
+            "description": "Read worked usage and the checks that exercise it."
+          }
+        ],
+        "reference": [
+          {
+            "title": "API reference",
+            "href": "/api/",
+            "description": "Find public entrypoints and their documented contracts."
+          },
+          {
+            "title": "Install",
+            "href": "/install/",
+            "description": "Check dependencies and runtime requirements."
+          }
+        ]
+      }
+    }
+  }
+}
