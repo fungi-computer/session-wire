@@ -40,12 +40,13 @@ Opaque host metadata for prompts and operator lines on this request.
 ### SessionResolver
 
 ```ts
-type SessionResolver = (sessionId, meta) => Promise<Session> | Session;
+type SessionResolver = (sessionId, meta, request) => Promise<Session> | Session;
 ```
 
 Resolve one addressed Session for Shiitake's HTTP transport. `meta` is what the
 host's middleware attached to this request; a host that attaches none may ignore
-it.
+it. The original request lets the host attest its authenticated input source
+independently of command bodies and display metadata.
 
 #### Parameters
 
@@ -53,6 +54,7 @@ it.
 | ----------- | ------------------------------------------- |
 | `sessionId` | `string`                                    |
 | `meta`      | [`Json`](extensions.md#json) \| `undefined` |
+| `request`   | `Request`                                   |
 
 #### Returns
 

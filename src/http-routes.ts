@@ -66,11 +66,13 @@ export type SessionHttpEnv = {
 /**
  * Resolve one addressed Session for Shiitake's HTTP transport. `meta` is what
  * the host's middleware attached to this request; a host that attaches none
- * may ignore it.
+ * may ignore it. The original request lets the host attest its authenticated
+ * input source independently of command bodies and display metadata.
  */
 export type SessionResolver = (
   sessionId: string,
   meta: Json | undefined,
+  request: Request,
 ) => Promise<Session> | Session;
 
 function invalidRequest(message: string, cause?: unknown): ShiitakeError {
@@ -264,6 +266,7 @@ export function createSessionHttpRoutes(
         const session = await resolveSession(
           sessionId,
           context.get("shiitakeMeta"),
+          context.req.raw,
         );
         return jsonResponse(
           await session
@@ -324,6 +327,7 @@ export function createSessionHttpRoutes(
       const session = await resolveSession(
         decodeClientSessionId(context.req.param("sessionId")),
         context.get("shiitakeMeta"),
+        context.req.raw,
       );
       return context.json(await session.latestPending(), 200);
     })
@@ -331,6 +335,7 @@ export function createSessionHttpRoutes(
       const session = await resolveSession(
         decodeClientSessionId(context.req.param("sessionId")),
         context.get("shiitakeMeta"),
+        context.req.raw,
       );
       return context.json(await session.modelPreference.read(), 200);
     })
@@ -352,6 +357,7 @@ export function createSessionHttpRoutes(
         const session = await resolveSession(
           decodeClientSessionId(context.req.param("sessionId")),
           context.get("shiitakeMeta"),
+          context.req.raw,
         );
         await session.modelPreference.set(context.req.valid("json"));
         return context.body(null, 204);
@@ -374,6 +380,7 @@ export function createSessionHttpRoutes(
         const session = await resolveSession(
           decodeClientSessionId(context.req.param("sessionId")),
           context.get("shiitakeMeta"),
+          context.req.raw,
         );
         return context.json(
           await session.withdraw(context.req.valid("json").requestId),
@@ -397,6 +404,7 @@ export function createSessionHttpRoutes(
         const session = await resolveSession(
           sessionId,
           context.get("shiitakeMeta"),
+          context.req.raw,
         );
         const command = context.req.valid("json").command;
         if (
@@ -428,6 +436,7 @@ export function createSessionHttpRoutes(
         const session = await resolveSession(
           decodeClientSessionId(context.req.param("sessionId")),
           context.get("shiitakeMeta"),
+          context.req.raw,
         );
         const { commandId, timeoutMs } = context.req.valid("query");
         const settled = await session.readSettlement(commandId, {
@@ -453,6 +462,7 @@ export function createSessionHttpRoutes(
         const session = await resolveSession(
           sessionId,
           context.get("shiitakeMeta"),
+          context.req.raw,
         );
         const query = context.req.valid("query");
         return context.json(
@@ -477,6 +487,7 @@ export function createSessionHttpRoutes(
         const session = await resolveSession(
           sessionId,
           context.get("shiitakeMeta"),
+          context.req.raw,
         );
         const query = context.req.valid("query");
         const lastEventId = context.req.header("Last-Event-ID");

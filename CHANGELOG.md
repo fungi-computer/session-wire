@@ -1,5 +1,13 @@
 # @fungi.computer/session-wire
 
+## 0.0.2
+
+### Patch Changes
+
+- Changes since 0.0.1:
+
+  - fix(shiitake): attest person input at the host door
+
 ## 0.0.1
 
 ### Patch Changes
