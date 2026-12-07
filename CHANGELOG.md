@@ -1,5 +1,14 @@
 # @fungi.computer/session-wire
 
+## 0.0.10
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.38.0
+  - @fungi.computer/mycelium@0.6.0
+
 ## 0.0.9
 
 ### Patch Changes
