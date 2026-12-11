@@ -1,5 +1,12 @@
 # @fungi.computer/session-wire
 
+## 0.0.21
+
+### Patch Changes
+
+- @fungi.computer/agar@0.40.4
+  - @fungi.computer/mycelium@0.6.5
+
 ## 0.0.20
 
 ### Patch Changes
