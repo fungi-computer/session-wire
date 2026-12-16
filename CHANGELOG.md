@@ -1,5 +1,13 @@
 # @fungi.computer/session-wire
 
+## 0.0.43
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/mule@0.4.5
+  - @fungi.computer/mycelium@0.6.14
+
 ## 0.0.42
 
 ### Patch Changes
