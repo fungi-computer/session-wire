@@ -197,6 +197,7 @@ type SessionEffect = Readonly<{
   extension: (extensionId) => SessionEffectExtension;
   modelPreference: Readonly<{
     read: Effect.Effect<ModelPreference | null, ShiitakeError>;
+    effective: Effect.Effect<ModelPreference | null, ShiitakeError>;
     set: (preference) => Effect.Effect<void, ShiitakeError>;
   }>;
   read: (input?) => Effect.Effect<SessionSnapshot, ShiitakeError>;

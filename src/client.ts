@@ -608,8 +608,10 @@ export type Session = Readonly<{
   extension: (extensionId: string) => SessionExtensionControls;
   /** Lineage-local request for later runs; null inherits the Agent default. */
   modelPreference: Readonly<{
-    /** Read the saved override; null selects the Agent default. */
-    read: () => Promise<ModelPreference | null>;
+    /** Read the saved override, or resolve the next run's model when effective is true. */
+    read: (
+      input?: Readonly<{ effective?: boolean }>,
+    ) => Promise<ModelPreference | null>;
     /** Save an override for later acquisition without starting a provider call. */
     set: (preference: ModelPreference | null) => Promise<void>;
   }>;

@@ -494,6 +494,18 @@ function makeRemoteEffectAgent(
         ),
       ),
       modelPreference: Object.freeze({
+        effective: ensureOpen.pipe(
+          Effect.andThen(
+            request(
+              (signal) =>
+                fetch(`${addressedUrl}/model-preference?effective=true`, {
+                  signal,
+                }),
+              parseModelPreferenceJson,
+              "Effective model read",
+            ),
+          ),
+        ),
         read: ensureOpen.pipe(
           Effect.andThen(
             request(

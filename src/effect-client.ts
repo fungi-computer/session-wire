@@ -84,7 +84,12 @@ function sessionFacade(address: string, session: SessionEffect): Session {
       runSessionPromise(session.cancel(input)),
     latestPending: () => runSessionPromise(session.latestPending),
     modelPreference: Object.freeze({
-      read: () => runSessionPromise(session.modelPreference.read),
+      read: (input?: Readonly<{ effective?: boolean }>) =>
+        runSessionPromise(
+          input?.effective === true
+            ? session.modelPreference.effective
+            : session.modelPreference.read,
+        ),
       set: (preference: ModelPreference | null) =>
         runSessionPromise(session.modelPreference.set(preference)),
     }),

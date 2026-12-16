@@ -750,7 +750,7 @@ type Session = Readonly<{
   latestPending: () => Promise<SessionPendingPrompt | null>;
   extension: (extensionId) => SessionExtensionControls;
   modelPreference: Readonly<{
-    read: () => Promise<ModelPreference | null>;
+    read: (input?) => Promise<ModelPreference | null>;
     set: (preference) => Promise<void>;
   }>;
   read: (input?) => Promise<SessionSnapshot>;

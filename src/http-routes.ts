@@ -337,7 +337,22 @@ export function createSessionHttpRoutes(
         context.get("shiitakeMeta"),
         context.req.raw,
       );
-      return context.json(await session.modelPreference.read(), 200);
+      const mode = Schema.decodeUnknownResult(
+        Schema.optional(Schema.Literals(["true", "false"])),
+      )(context.req.query("effective"));
+      if (mode._tag === "Failure")
+        return context.json(
+          toShiitakeErrorWire(
+            invalidRequest("Effective model query is invalid", mode.failure),
+          ),
+          400,
+        );
+      return context.json(
+        await session.modelPreference.read({
+          effective: mode.success === "true",
+        }),
+        200,
+      );
     })
     .put(
       "/sessions/:sessionId/model-preference",

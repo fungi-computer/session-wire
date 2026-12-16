@@ -1,5 +1,13 @@
 # @fungi.computer/session-wire
 
+## 0.0.41
+
+### Patch Changes
+
+- Changes since 0.0.40:
+
+  - fix(parakeet): resolve thinking from the effective runtime model
+
 ## 0.0.40
 
 ### Patch Changes

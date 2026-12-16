@@ -96,6 +96,8 @@ export type SessionEffect = Readonly<{
   modelPreference: Readonly<{
     /** Read the saved override; null selects the Agent default. */
     read: Effect.Effect<ModelPreference | null, ShiitakeError>;
+    /** Resolve the next run's model without starting inference or saving an override. */
+    effective: Effect.Effect<ModelPreference | null, ShiitakeError>;
     /** Save an override without starting a provider call. */
     set: (
       preference: ModelPreference | null,
