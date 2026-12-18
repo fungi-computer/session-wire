@@ -1,5 +1,5 @@
 import * as Schema from "effect/Schema";
-import { ModelFailureSchema } from "@fungi.computer/mule/effect";
+import { ModelFailureSchema } from "@fungi.computer/mule/model-failure";
 import type {
   ImageContent,
   JsonValue,

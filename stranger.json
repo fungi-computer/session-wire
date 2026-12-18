@@ -84,7 +84,8 @@
   ],
   "consumerDevDependencies": {
     "@types/node": "24.13.3",
-    "@earendil-works/pi-ai": "1.5.2"
+    "@earendil-works/pi-ai": "1.5.2",
+    "@modelcontextprotocol/sdk": "1.30.0"
   },
   "docs": {
     "sigil": "list",
