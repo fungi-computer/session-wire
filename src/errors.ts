@@ -52,6 +52,7 @@ export const ShiitakeErrorWireSchema = Schema.Struct({
   boundary: ShiitakeErrorBoundarySchema,
   cause: ShiitakeErrorCauseSchema,
   message: Schema.String,
+  retryHint: Schema.optionalKey(Schema.Literal("redaction-unavailable")),
   requestId: Schema.optionalKey(requestIdSchema),
 });
 
@@ -86,6 +87,8 @@ export class ShiitakeError extends Error {
      * never serialized: the wire encoder copies named fields only.
      */
     cause?: unknown,
+    /** A safe, machine-readable reason to retry a Session observation. */
+    public readonly retryHint?: ShiitakeErrorWire["retryHint"],
   ) {
     super(message);
     this.name = "ShiitakeError";
@@ -110,6 +113,8 @@ export function toShiitakeErrorWire(cause: unknown): ShiitakeErrorWire {
     cause: failure.cause,
     message: failure.message,
   };
+  if (failure.retryHint !== undefined)
+    Object.assign(wire, { retryHint: failure.retryHint });
   if (failure.requestId !== undefined)
     Object.assign(wire, { requestId: failure.requestId });
   return Object.freeze(wire);

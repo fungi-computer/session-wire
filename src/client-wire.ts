@@ -460,6 +460,8 @@ export function parseShiitakeError(value: string): ShiitakeError {
     failure.cause,
     failure.message,
     failure.requestId,
+    undefined,
+    failure.retryHint,
   );
 }
 

@@ -28,7 +28,8 @@ new ShiitakeError(
    category,
    message,
    requestId?,
-   cause?
+   cause?,
+   retryHint?
 ): ShiitakeError;
 ```
 
@@ -43,6 +44,7 @@ Construct a sanitized boundary failure.
 | `message`    | `string`                                                                                                                                                                                        | Human-readable message safe for callers to display.                                                                                |
 | `requestId?` | `string`                                                                                                                                                                                        | Request identity recoverable when a send may have reached the owner.                                                               |
 | `cause?`     | `unknown`                                                                                                                                                                                       | The original thrown value, kept for server-side diagnosis only. It is never serialized: the wire encoder copies named fields only. |
+| `retryHint?` | `"redaction-unavailable"`                                                                                                                                                                       | A safe, machine-readable reason to retry a Session observation.                                                                    |
 
 ###### Returns
 
@@ -118,6 +120,14 @@ readonly optional requestId?: string;
 ```
 
 Request identity recoverable when a send may have reached the owner.
+
+##### retryHint?
+
+```ts
+readonly optional retryHint?: "redaction-unavailable";
+```
+
+A safe, machine-readable reason to retry a Session observation.
 
 ## Type Aliases
 
@@ -227,6 +237,7 @@ const ShiitakeErrorWireSchema: Struct<{
     ]
   >;
   message: String;
+  retryHint: optionalKey<Literal<"redaction-unavailable">>;
   requestId: optionalKey<String>;
 }>;
 ```
@@ -259,4 +270,5 @@ Sanitize one caught host failure for Shiitake's public wire.
 | `boundary`   | \| `"extensions"` \| `"contract"` \| `"instructions"` \| `"model"` \| `"runtime"` \| `"store"` \| `"tools"`                                                                                     | `ShiitakeErrorBoundarySchema` |
 | `cause`      | \| `"closed"` \| `"conflict"` \| `"incompatible"` \| `"invalid"` \| `"rejected"` \| `"unavailable"` \| `"state_reset_required"` \| `"storage_pressure"` \| `"archived"` \| `"secret_in_prompt"` | `ShiitakeErrorCauseSchema`    |
 | `message`    | `string`                                                                                                                                                                                        | `Schema.String`               |
+| `retryHint?` | `"redaction-unavailable"`                                                                                                                                                                       | -                             |
 | `requestId?` | `string`                                                                                                                                                                                        | -                             |
