@@ -1,5 +1,6 @@
 import {
   authorMeta,
+  isChannelParty,
   messageAuthor,
   FungiMessageMetaSchema,
 } from "@fungi.computer/agar/agents";
@@ -87,7 +88,7 @@ export function visitorPendingPrompt(
   prompt: SessionPendingPrompt,
   visitorId: string,
 ): VisitorPendingPrompt {
-  if (messageAuthor(prompt.meta)?.id !== visitorId)
+  if (!isChannelParty(messageAuthor(prompt.meta), "visitor", visitorId))
     throw new Error("Visitor pending lookup returned another author's prompt");
   const projected: VisitorPendingPrompt = {
     commandId: prompt.commandId,
@@ -121,12 +122,12 @@ function visitorCommands(
   for (const message of snapshot.messages)
     if (
       message.value.role === "user" &&
-      messageAuthor(message.meta)?.id === visitorId &&
+      isChannelParty(messageAuthor(message.meta), "visitor", visitorId) &&
       message.commandId !== null
     )
       commands.add(message.commandId);
   for (const prompt of snapshot.pending.prompts)
-    if (messageAuthor(prompt.meta)?.id === visitorId)
+    if (isChannelParty(messageAuthor(prompt.meta), "visitor", visitorId))
       commands.add(prompt.commandId);
   return commands;
 }
@@ -138,7 +139,7 @@ function visibleMessages(
   const commands = visitorCommands(snapshot, visitorId);
   return snapshot.messages.filter(({ commandId, value, meta }) =>
     value.role === "user"
-      ? messageAuthor(meta)?.id === visitorId
+      ? isChannelParty(messageAuthor(meta), "visitor", visitorId)
       : value.role === "assistant" &&
         (value.provider === "operator" ||
           (commandId !== null && commands.has(commandId))),
@@ -203,6 +204,7 @@ export function visitorSnapshot(
               ...message,
               // A visitor never sees which member answered.
               meta: authorMeta({
+                kind: "system",
                 id: "channel-operator",
                 name: "A person from the team",
               }),
@@ -215,7 +217,9 @@ export function visitorSnapshot(
     snapshot.activity.queue.state !== "idle" &&
     commands.has(snapshot.activity.queue.commandId);
   const pendingPrompts = snapshot.pending.prompts
-    .filter(({ meta }) => messageAuthor(meta)?.id === visitorId)
+    .filter(({ meta }) =>
+      isChannelParty(messageAuthor(meta), "visitor", visitorId),
+    )
     .map((prompt) => visitorPendingPrompt(prompt, visitorId));
   const projected: SessionSnapshot = {
     sessionId: visitorId,
@@ -293,7 +297,7 @@ export function visitorView(
     }
   }
   for (const prompt of snapshot.pending.prompts)
-    if (messageAuthor(prompt.meta)?.id === visitorId)
+    if (isChannelParty(messageAuthor(prompt.meta), "visitor", visitorId))
       lines.push({
         id: `pending:${prompt.commandId}`,
         from: "visitor",
@@ -303,8 +307,8 @@ export function visitorView(
   const working =
     (snapshot.activity.queue.state !== "idle" &&
       commands.has(snapshot.activity.queue.commandId)) ||
-    snapshot.pending.prompts.some(
-      ({ meta }) => messageAuthor(meta)?.id === visitorId,
+    snapshot.pending.prompts.some(({ meta }) =>
+      isChannelParty(messageAuthor(meta), "visitor", visitorId),
     );
   const progress = working ? (snapshot.progress?.text.trim() ?? "") : "";
   return {

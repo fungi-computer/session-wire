@@ -1,5 +1,18 @@
 # @fungi.computer/session-wire
 
+## 0.0.72
+
+### Patch Changes
+
+- Changes since 0.0.71:
+
+  - fix(oyster): upgrade stored authors and scope pending lookup by author kind
+  - fix(hub): type every Session author so setup completes for the signed-in
+    member
+
+- Updated dependencies
+  - @fungi.computer/agar@0.46.6
+
 ## 0.0.71
 
 ### Patch Changes

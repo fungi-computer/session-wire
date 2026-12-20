@@ -50,7 +50,7 @@ One Standard Schema validation outcome; only acceptance matters here.
 ```ts
 type HostMetaOptions = Readonly<{
   schema: Schema.Codec<unknown, Json> | StandardHostMetaSchema;
-  identityPath?: string;
+  identityPath?: string | readonly string[];
 }>;
 ```
 
@@ -83,10 +83,10 @@ host's schema when it supplied one. Fails as an invalid contract.
 
 #### Parameters
 
-| Parameter | Type                                                                                                                                                                                                                                                                                                                  |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `options` | \| `Readonly`\<\{ `schema`: \| `Readonly`\<\{ `~standard`: `Readonly`\<\{ `validate`: (`value`) => \| [`StandardHostMetaResult`](#standardhostmetaresult) \| `PromiseLike`\<...\>; \}\>; \}\> \| `Codec`\<`unknown`, [`Json`](extensions.md#json), `never`, `never`\>; `identityPath?`: `string`; \}\> \| `undefined` |
-| `meta`    | [`Json`](extensions.md#json)                                                                                                                                                                                                                                                                                          |
+| Parameter | Type                                                                                                                                                                                                                                                                                                                                         |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `options` | \| `Readonly`\<\{ `schema`: \| `Readonly`\<\{ `~standard`: `Readonly`\<\{ `validate`: (`value`) => \| [`StandardHostMetaResult`](#standardhostmetaresult) \| `PromiseLike`\<...\>; \}\>; \}\> \| `Codec`\<`unknown`, [`Json`](extensions.md#json), `never`, `never`\>; `identityPath?`: `string` \| readonly `string`[]; \}\> \| `undefined` |
+| `meta`    | [`Json`](extensions.md#json)                                                                                                                                                                                                                                                                                                                 |
 
 #### Returns
 

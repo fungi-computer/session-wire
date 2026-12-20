@@ -54,7 +54,7 @@ export type HostMetaOptions = Readonly<{
    * pending lookup and exact cancellation stay within that identity.
    * Unbound in-process owners retain operational cancellation authority.
    */
-  identityPath?: string;
+  identityPath?: string | readonly string[];
 }>;
 
 const decodeStoredMeta = Schema.decodeUnknownResult(HostMetaSchema);
