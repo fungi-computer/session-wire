@@ -1,5 +1,22 @@
 # @fungi.computer/session-wire
 
+## 0.0.69
+
+### Patch Changes
+
+- Changes since 0.0.68:
+
+  - fix(tooling): pack each package once for every stranger proof
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.46.3
+  - @fungi.computer/cairn@0.1.2
+  - @fungi.computer/mule@0.4.11
+  - @fungi.computer/mycelium@0.6.27
+
 ## 0.0.68
 
 ### Patch Changes
