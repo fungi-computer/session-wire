@@ -1,6 +1,6 @@
 {
   "name": "@fungi.computer/session-wire",
-  "version": "0.0.74",
+  "version": "0.0.75",
   "author": "Levi <levi@technomancy.dev>",
   "private": false,
   "description": "Engine-neutral Session contracts, HTTP and SSE transport, and remote client",
@@ -108,9 +108,9 @@
   "dependencies": {
     "@earendil-works/pi-ai": "1.10.0",
     "@fungi.computer/cairn": "0.1.2",
-    "@fungi.computer/mycelium": "0.6.30",
+    "@fungi.computer/mycelium": "0.6.31",
     "@fungi.computer/mule": "0.4.11",
-    "@fungi.computer/agar": "0.46.8",
+    "@fungi.computer/agar": "0.46.9",
     "effect": "4.0.2",
     "hono": "4.13.5"
   },
