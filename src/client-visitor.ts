@@ -4,7 +4,10 @@ import {
   messageAuthor,
   FungiMessageMetaSchema,
 } from "@fungi.computer/agar/agents";
-import { assistantTextBlocks } from "@fungi.computer/mule/assistant-text";
+import {
+  assistantTextBlocks,
+  textWriter,
+} from "@fungi.computer/mule/assistant-text";
 import type { SessionPendingPrompt, SessionSnapshot } from "./client.js";
 
 /** The host decides which Agent work may be delivered to this participant. */
@@ -146,17 +149,111 @@ function visibleMessages(
   );
 }
 
+type SessionMessage = SessionSnapshot["messages"][number];
+type AssistantValue = Extract<SessionMessage["value"], { role: "assistant" }>;
+type TextPart = Extract<AssistantValue["content"][number], { type: "text" }>;
+
+/** All an outsider learns about a failure; the reason is for the Agent's members. */
+export const visitorFailureLine =
+  "The Agent could not answer this. Please try again later.";
+
+/** A failed reply, or one whose words are the host's, however it ended. */
+function isFailedReply(value: AssistantValue): boolean {
+  return (
+    value.provider !== "operator" &&
+    (value.stopReason === "error" || textWriter(value) === "host")
+  );
+}
+
+/**
+ * The only text of an Agent or operator reply that may leave for a visitor;
+ * every visitor view takes it from here. A failed reply keeps only what is
+ * known to be the model's, and says that it failed once its run has ended
+ * without another reply.
+ */
+function visitorReplyText(
+  snapshot: SessionSnapshot,
+  { id, commandId }: SessionMessage,
+  value: AssistantValue,
+): TextPart[] {
+  const text = value.content.filter((part) => part.type === "text");
+  if (!isFailedReply(value)) return text;
+  const written = textWriter(value) === "model" ? text : [];
+  const { queue } = snapshot.activity;
+  const running = queue.state !== "idle" && queue.commandId === commandId;
+  const last = snapshot.messages.findLast(
+    (message) =>
+      message.value.role === "assistant" && message.commandId === commandId,
+  );
+  if (running || last?.id !== id) return written;
+  const answered = written.some((part) => part.text.trim() !== "");
+  return [
+    ...written,
+    {
+      type: "text",
+      text: answered ? `\n\n${visitorFailureLine}` : visitorFailureLine,
+    },
+  ];
+}
+
+/**
+ * Another Session as an Agent may read it while it answers an outsider: that
+ * each failure happened, never why. Everything else stays as it was read.
+ */
+export function withoutFailureReasons(
+  snapshot: SessionSnapshot,
+): SessionSnapshot {
+  const { retry } = snapshot.activity;
+  return {
+    ...snapshot,
+    messages: snapshot.messages.map((message) => {
+      const { value } = message;
+      if (value.role !== "assistant") return message;
+      const reply = {
+        ...value,
+        content: isFailedReply(value)
+          ? [
+              ...value.content.filter((part) => part.type !== "text"),
+              ...visitorReplyText(snapshot, message, value),
+            ]
+          : value.content,
+      };
+      delete reply.errorMessage;
+      delete reply.providerError;
+      delete reply.modelFailure;
+      delete reply.diagnostics;
+      return { ...message, value: reply };
+    }),
+    // The metadata of a cancellation names the member who cancelled.
+    terminals: snapshot.terminals.map(({ commandId, outcome, sequence }) => ({
+      commandId,
+      outcome,
+      sequence,
+      diagnostic: null,
+    })),
+    ...(snapshot.compactionNotices !== undefined && {
+      compactionNotices: snapshot.compactionNotices.map((notice) => ({
+        ...notice,
+        diagnostic: null,
+      })),
+    }),
+    activity: {
+      ...snapshot.activity,
+      retry:
+        retry === null ? null : { ...retry, errorMessage: "Chat is retrying" },
+    },
+  };
+}
+
 /** Visitor-scoped Session facts use the visitor's public address, never the internal Session ID. */
 export function visitorSnapshot(
   snapshot: SessionSnapshot,
   visitorId: string,
 ): SessionSnapshot {
   const commands = visitorCommands(snapshot, visitorId);
-  const messages: SessionSnapshot["messages"][number][] = [];
-  for (const { id, sequence, commandId, value, meta } of visibleMessages(
-    snapshot,
-    visitorId,
-  )) {
+  const messages: SessionMessage[] = [];
+  for (const source of visibleMessages(snapshot, visitorId)) {
+    const { id, sequence, commandId, value, meta } = source;
     if (value.role === "user") {
       messages.push({
         id,
@@ -170,13 +267,16 @@ export function visitorSnapshot(
         },
       });
     } else if (value.role === "assistant") {
-      const message: SessionSnapshot["messages"][number] = {
+      const content = visitorReplyText(snapshot, source, value);
+      // A failed attempt that wrote nothing is not a reply.
+      if (isFailedReply(value) && content.length === 0) continue;
+      const message: SessionMessage = {
         id,
         sequence,
         commandId,
         value: {
           role: "assistant",
-          content: value.content.filter((part) => part.type === "text"),
+          content,
           api: "visitor",
           provider: "visitor",
           model: "visitor",
@@ -279,7 +379,8 @@ export function visitorView(
 ): VisitorView {
   if (snapshot === null) return { status: "idle", lines: [], progress: null };
   const lines: VisitorView["lines"][number][] = [];
-  for (const { id, value } of visibleMessages(snapshot, visitorId)) {
+  for (const source of visibleMessages(snapshot, visitorId)) {
+    const { id, value } = source;
     if (value.role === "user") {
       lines.push({
         id,
@@ -287,7 +388,11 @@ export function visitorView(
         text: userText(value),
       });
     } else if (value.role === "assistant") {
-      const text = assistantTextBlocks(value.content).join("").trim();
+      const text = assistantTextBlocks(
+        visitorReplyText(snapshot, source, value),
+      )
+        .join("")
+        .trim();
       if (text.length > 0)
         lines.push({
           id,

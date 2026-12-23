@@ -1,5 +1,22 @@
 # @fungi.computer/session-wire
 
+## 0.0.82
+
+### Patch Changes
+
+- Changes since 0.0.81:
+
+  - fix(hub): keep who denied, who cancelled and browser credit from visitors
+  - fix(session-wire): drop every failure reason a visitor's Agent could read
+  - fix(session-wire): record whose words a failed reply holds
+  - fix(session-wire): keep failure reasons from website visitors
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.49.3
+  - @fungi.computer/mule@0.4.13
+  - @fungi.computer/mycelium@0.6.34
+
 ## 0.0.81
 
 ### Patch Changes

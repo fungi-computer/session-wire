@@ -62,6 +62,17 @@ type VisitorPendingPrompt = Pick<
 
 Public pending facts exclude the host's private metadata and admission origin.
 
+## Variables
+
+### visitorFailureLine
+
+```ts
+const visitorFailureLine: "The Agent could not answer this. Please try again later." =
+  "The Agent could not answer this. Please try again later.";
+```
+
+All an outsider learns about a failure; the reason is for the Agent's members.
+
 ## Functions
 
 ### participantSnapshot()
@@ -104,6 +115,27 @@ metadata.
 #### Returns
 
 [`VisitorPendingPrompt`](#visitorpendingprompt)
+
+---
+
+### withoutFailureReasons()
+
+```ts
+function withoutFailureReasons(snapshot): SessionSnapshot;
+```
+
+Another Session as an Agent may read it while it answers an outsider: that each
+failure happened, never why. Everything else stays as it was read.
+
+#### Parameters
+
+| Parameter  | Type                                           |
+| ---------- | ---------------------------------------------- |
+| `snapshot` | [`SessionSnapshot`](client.md#sessionsnapshot) |
+
+#### Returns
+
+[`SessionSnapshot`](client.md#sessionsnapshot)
 
 ---
 
