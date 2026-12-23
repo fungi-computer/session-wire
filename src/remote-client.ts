@@ -4,6 +4,7 @@ import { parseModelPreferenceJson } from "./model-preference.js";
 import type { ModelPreference } from "./model-preference.js";
 import * as Effect from "effect/Effect";
 import * as Cause from "effect/Cause";
+import * as Clock from "effect/Clock";
 import * as Latch from "effect/Latch";
 import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
@@ -26,7 +27,8 @@ import {
   parseExtensionOutput,
   parseExtensionStatus,
   parseExtensionStatuses,
-  parseSessionFrame,
+  readSessionFrame,
+  type UnknownSessionFrame,
   parseSessionSnapshot,
   parseSessionSummaryPage,
   parseShiitakeError,
@@ -88,6 +90,8 @@ type RemoteSessionEvent =
   | Readonly<{ kind: "frame"; value: SessionFrame }>;
 
 type RawRemoteSessionEvent = Readonly<{
+  /** Position in the order of arrival on this stream, from 1. */
+  order: number;
   kind: "snapshot" | "frame" | "runtime-error" | "source-error";
   event: Event;
 }>;
@@ -106,8 +110,56 @@ function eventData(event: Event): string {
   return decodeEventData(event.data);
 }
 
+/** Least time between two reads that stand in for frames of an unknown kind. */
+const unknownFrameReadGapMs = 2_000;
+
+/**
+ * What a frame is read as. A frame of a kind this client does not know that names
+ * no history cursor says something that passes, and is left out. One that does
+ * may change the saved conversation, so the owner is asked for it as it is now.
+ *
+ * The read answers every such frame that had arrived before it began, and two
+ * reads keep a gap, so a host that sends many of them cannot make a client read
+ * in a loop.
+ *
+ * Every other frame that had arrived by then is left out too: applied after the
+ * read, it would put back what it said before. No saved message is lost by that:
+ * the owner makes a frame from the same store that it answers the read from, so
+ * the answer is at least as new, and what is older than the answered page is
+ * read by paging back. A frame that arrives after the read began is applied, even
+ * if the answer already holds it: every change has its own frame, so the last
+ * one applied is the newest.
+ */
+function currentFrames(
+  read: Effect.Effect<SessionSnapshot, ShiitakeError>,
+  received: () => number,
+) {
+  let covered = 0;
+  let readAt: number | undefined;
+  return (order: number, frame: SessionFrame | UnknownSessionFrame) =>
+    Effect.gen(function* () {
+      if (order <= covered || (frame.kind === "unknown" && !frame.durable))
+        return { kind: "heartbeat" } satisfies SessionFrame;
+      if (frame.kind !== "unknown") return frame;
+      if (readAt !== undefined) {
+        const since = (yield* Clock.currentTimeMillis) - readAt;
+        yield* Effect.sleep(Math.max(0, unknownFrameReadGapMs - since));
+      }
+      covered = received();
+      readAt = yield* Clock.currentTimeMillis;
+      const baseline = yield* read;
+      return {
+        kind: "reset",
+        reason: "history_unavailable",
+        cursor: baseline.cursor,
+        baseline,
+      } satisfies SessionFrame;
+    });
+}
+
 function decodeRemoteEvent(
   input: RawRemoteSessionEvent,
+  currentFrame: ReturnType<typeof currentFrames>,
 ): Effect.Effect<RemoteSessionEvent, ShiitakeError> {
   if (input.kind === "source-error")
     return Effect.fail(unavailable("Session stream is unavailable"));
@@ -121,12 +173,12 @@ function decodeRemoteEvent(
     });
   if (input.kind === "frame")
     return Effect.try({
-      try: () => ({
-        kind: "frame" as const,
-        value: parseSessionFrame(eventData(input.event)),
-      }),
+      try: () => readSessionFrame(eventData(input.event)),
       catch: () => invalid("Session frame is invalid"),
-    });
+    }).pipe(
+      Effect.flatMap((frame) => currentFrame(input.order, frame)),
+      Effect.map((value) => ({ kind: "frame" as const, value })),
+    );
   return Effect.try({
     try: () => parseShiitakeError(eventData(input.event)),
     catch: () => invalid("Session runtime error is invalid"),
@@ -150,7 +202,10 @@ function remoteEvents(
   clientClosed: Latch.Latch,
   sources: Set<ActiveRemoteSource>,
   eventSource: SessionEventSourceConstructor | undefined,
+  read: Effect.Effect<SessionSnapshot, ShiitakeError>,
 ): Stream.Stream<RemoteSessionEvent, ShiitakeError> {
+  let received = 0;
+  const currentFrame = currentFrames(read, () => received);
   return Stream.callback<RawRemoteSessionEvent, ShiitakeError>(
     (queue) =>
       Effect.acquireRelease(
@@ -165,7 +220,8 @@ function remoteEvents(
               kind: RawRemoteSessionEvent["kind"],
               event: Event,
             ): void => {
-              if (!Queue.offerUnsafe(queue, { kind, event })) {
+              received += 1;
+              if (!Queue.offerUnsafe(queue, { order: received, kind, event })) {
                 // A dropped frame breaks this watch's ordering. Fail instead
                 // of delivering an incomplete history to the client.
                 Queue.failCauseUnsafe(
@@ -197,7 +253,7 @@ function remoteEvents(
       ),
     { bufferSize: 256, strategy: "dropping" },
   ).pipe(
-    Stream.mapEffect(decodeRemoteEvent),
+    Stream.mapEffect((event) => decodeRemoteEvent(event, currentFrame)),
     Stream.timeoutOrElse({
       duration: sessionSilenceDeadlineMs,
       orElse: () =>
@@ -231,8 +287,9 @@ function remoteFrames(
   clientClosed: Latch.Latch,
   sources: Set<ActiveRemoteSource>,
   eventSource: SessionEventSourceConstructor | undefined,
+  read: Effect.Effect<SessionSnapshot, ShiitakeError>,
 ): Stream.Stream<SessionFrame, ShiitakeError> {
-  return remoteEvents(url, clientClosed, sources, eventSource).pipe(
+  return remoteEvents(url, clientClosed, sources, eventSource, read).pipe(
     Stream.mapEffect((event) =>
       event.kind === "frame"
         ? Effect.succeed(event.value)
@@ -248,6 +305,7 @@ function openRemoteWatch(
   clientClosed: Latch.Latch,
   sources: Set<ActiveRemoteSource>,
   eventSource: SessionEventSourceConstructor | undefined,
+  read: Effect.Effect<SessionSnapshot, ShiitakeError>,
 ) {
   return Effect.gen(function* () {
     yield* ensureOpen;
@@ -262,7 +320,7 @@ function openRemoteWatch(
     );
 
     const opened = yield* Effect.exit(
-      remoteEvents(url, clientClosed, sources, eventSource).pipe(
+      remoteEvents(url, clientClosed, sources, eventSource, read).pipe(
         Stream.peel(Sink.head()),
         Scope.provide(scope),
       ),
@@ -390,6 +448,24 @@ function makeRemoteEffectAgent(
     const sessionId = decodeClientSessionId(sessionIdInput);
     const addressedUrl = sessionUrl(baseUrl, sessionId);
     const eventsUrl = `${addressedUrl}/events`;
+    const readSnapshot = ({
+      limit,
+      before,
+      includeSandboxFailures,
+    }: ReturnType<typeof decodeClientReadOptions>) => {
+      const params = new URLSearchParams({ limit: String(limit) });
+      if (before !== undefined) params.set("before", before);
+      if (includeSandboxFailures === true)
+        params.set("includeSandboxFailures", "true");
+      return request(
+        (signal) => fetch(`${addressedUrl}?${params.toString()}`, { signal }),
+        parseSessionSnapshot,
+        "Session read",
+      );
+    };
+    /** The conversation as it is now, for a stream with the same options. */
+    const readNow = (includeSandboxFailures: boolean) =>
+      readSnapshot(decodeClientReadOptions({ includeSandboxFailures }));
     function command(
       input: PromptCommand | CompactCommand,
     ): Effect.Effect<Accepted, ShiitakeError>;
@@ -551,18 +627,7 @@ function makeRemoteEffectAgent(
                   : invalid("Read options are invalid"),
             }),
           ),
-          Effect.flatMap(({ limit, before, includeSandboxFailures }) => {
-            const params = new URLSearchParams({ limit: String(limit) });
-            if (before !== undefined) params.set("before", before);
-            if (includeSandboxFailures === true)
-              params.set("includeSandboxFailures", "true");
-            return request(
-              (signal) =>
-                fetch(`${addressedUrl}?${params.toString()}`, { signal }),
-              parseSessionSnapshot,
-              "Session read",
-            );
-          }),
+          Effect.flatMap(readSnapshot),
         ),
       readSettlement: (commandId, timeoutMs = 0) =>
         ensureOpen.pipe(
@@ -603,6 +668,7 @@ function makeRemoteEffectAgent(
                 clientClosed,
                 sources,
                 options.eventSource,
+                readNow(includeSandboxFailures === true),
               ),
             ),
           ),
@@ -617,6 +683,7 @@ function makeRemoteEffectAgent(
           clientClosed,
           sources,
           options.eventSource,
+          readNow(input?.includeSandboxFailures === true),
         ),
     });
   };

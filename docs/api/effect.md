@@ -247,7 +247,9 @@ type SessionAgentEffect = Readonly<{
   capabilities: Effect.Effect<SessionCapabilities, ShiitakeError>;
   createSession: (requestId) => Effect.Effect<string, ShiitakeError>;
   deleteSession: (sessionId) => Effect.Effect<boolean, ShiitakeError>;
-  listSessions: (after?) => Effect.Effect<SessionSummaryPage, ShiitakeError>;
+  listSessions: (
+    after?,
+  ) => Effect.Effect<LaterSessionSummaryPage, ShiitakeError>;
   extensions: SessionEffectAgentExtensions;
   session: (sessionId) => SessionEffect;
   close: Effect.Effect<void, ShiitakeError>;

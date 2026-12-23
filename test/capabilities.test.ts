@@ -20,6 +20,14 @@ function unused(): never {
 }
 
 describe("engine capabilities", () => {
+  it("drops a capability of a later release and still needs every known one", () => {
+    expect(
+      parseSessionCapabilities(JSON.stringify({ ...limited, later: true })),
+    ).toEqual(limited);
+    const missing = JSON.stringify({ ...limited, fork: undefined });
+    expect(() => parseSessionCapabilities(missing)).toThrow();
+  });
+
   it("round-trips an engine's actual support without importing Shiitake", async () => {
     const routes = createSessionHttpRoutes(
       unused,
@@ -65,12 +73,8 @@ describe("engine capabilities", () => {
     }
   });
 
-  it("refuses missing, mistyped and undeclared capability fields", () => {
-    for (const value of [
-      {},
-      { ...limited, fork: "true" },
-      { ...limited, unknown: true },
-    ]) {
+  it("refuses missing and mistyped capability fields", () => {
+    for (const value of [{}, { ...limited, fork: "true" }]) {
       expect(() => parseSessionCapabilities(JSON.stringify(value))).toThrow();
     }
   });

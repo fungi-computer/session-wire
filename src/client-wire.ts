@@ -9,6 +9,8 @@ import { PromptImageSchema } from "./client-boundary.js";
 // script parser) into every browser window that only reads a failure event.
 import { SandboxFailureEventSchema } from "@fungi.computer/mycelium/sandbox-failure-event";
 import * as Schema from "effect/Schema";
+import * as SchemaGetter from "effect/SchemaGetter";
+import * as Struct from "effect/Struct";
 
 import type {
   Accepted,
@@ -25,7 +27,7 @@ import type {
   SessionPendingPrompt,
   SessionProgress,
   SessionSnapshot,
-  SessionSummaryPage,
+  LaterSessionSummaryPage,
   SessionActivity,
   SessionTerminal,
 } from "./client.js";
@@ -33,13 +35,18 @@ import { ShiitakeError, ShiitakeErrorWireSchema } from "./errors.js";
 import type { ExtensionSlotV0, ExtensionStatusV0, Json } from "./extensions.js";
 import { JsonValueSchema } from "./json-value.js";
 import { HostMetaSchema } from "./host-meta.js";
-import { StoredPiMessageSchema, usage } from "./messages.js";
+import {
+  LaterModelMessageSchema,
+  StoredPiMessageSchema,
+  usage,
+} from "./messages.js";
+import { knownItems, valueOr } from "./later-release.js";
 
 const ExtensionOriginSchema = ExtensionAdmissionOriginSchema.mapFields(
   ({ extensionId, correlation }) => ({ extensionId, correlation }),
 );
 
-const SessionMessageSchema: Schema.Codec<SessionMessage> = Schema.Struct({
+const SessionMessageSchema = Schema.Struct({
   requestId: Schema.optionalKey(Schema.String),
   meta: Schema.optionalKey(HostMetaSchema),
   data: Schema.optionalKey(JsonValueSchema),
@@ -48,36 +55,34 @@ const SessionMessageSchema: Schema.Codec<SessionMessage> = Schema.Struct({
   sequence: Schema.Int.check(Schema.isGreaterThan(0)),
   commandId: Schema.NullOr(Schema.String),
   value: StoredPiMessageSchema,
-});
+}) satisfies Schema.Codec<SessionMessage>;
 const SessionCompactionTriggerSchema = Schema.Literals([
   "manual",
   "threshold",
   "overflow",
 ]);
 
-const SessionActivitySchema: Schema.Codec<SessionActivity> = Schema.Struct({
-  queue: Schema.Union([
-    Schema.Struct({ state: Schema.Literal("idle") }),
-    Schema.Struct({
-      state: Schema.Literal("queued"),
-      commandId: Schema.NonEmptyString,
-      runningWork: Schema.NullOr(
-        Schema.Struct({
-          phase: Schema.Literals([
-            "thinking",
-            "streaming",
-            "running_tool",
-            "waiting_on_you",
-            "cancelling",
-          ]),
-        }),
-      ),
-    }),
-    Schema.Struct({
-      state: Schema.Literal("running"),
-      commandId: Schema.NonEmptyString,
-    }),
-  ]),
+const runningWorkPhases = [
+  "thinking",
+  "streaming",
+  "running_tool",
+  "waiting_on_you",
+  "cancelling",
+] as const;
+const IdleQueueSchema = Schema.Struct({ state: Schema.Literal("idle") });
+const QueuedQueueSchema = Schema.Struct({
+  state: Schema.Literal("queued"),
+  commandId: Schema.NonEmptyString,
+  runningWork: Schema.NullOr(
+    Schema.Struct({ phase: Schema.Literals(runningWorkPhases) }),
+  ),
+});
+const RunningQueueSchema = Schema.Struct({
+  state: Schema.Literal("running"),
+  commandId: Schema.NonEmptyString,
+});
+const SessionActivitySchema = Schema.Struct({
+  queue: Schema.Union([IdleQueueSchema, QueuedQueueSchema, RunningQueueSchema]),
   cancellationRequested: Schema.Boolean,
   retry: Schema.NullOr(
     Schema.Struct({
@@ -95,7 +100,7 @@ const SessionActivitySchema: Schema.Codec<SessionActivity> = Schema.Struct({
   compaction: Schema.NullOr(
     Schema.Struct({ trigger: SessionCompactionTriggerSchema }),
   ),
-});
+}) satisfies Schema.Codec<SessionActivity>;
 const ExtensionRevisionSchema = Schema.String;
 const ExtensionSlotSchema: Schema.Codec<ExtensionSlotV0> = Schema.Union([
   Schema.Struct({
@@ -111,48 +116,52 @@ const ExtensionSlotSchema: Schema.Codec<ExtensionSlotV0> = Schema.Union([
   }),
 ]);
 const ExtensionSlotsSchema = Schema.Record(Schema.String, ExtensionSlotSchema);
-const ExtensionStatusSchema: Schema.Codec<ExtensionStatusV0> = Schema.Struct({
+const ExtensionStatusSchema = Schema.Struct({
   id: Schema.String,
   version: Schema.String,
   revision: ExtensionRevisionSchema,
   status: Schema.Literals(["running", "stopped"]),
   reason: Schema.NullOr(Schema.String),
   stoppedAt: Schema.NullOr(Schema.Number),
-});
+}) satisfies Schema.Codec<ExtensionStatusV0>;
 
 /** Existing terminal wire grammar, shared by exact host settlement facts. */
-const SessionTerminalSchema: Schema.Codec<SessionTerminal> = Schema.Struct({
+const terminalOutcomes = [
+  "completed",
+  "cancelled",
+  "failed",
+  "interrupted",
+] as const;
+const SessionTerminalSchema = Schema.Struct({
   commandId: Schema.String,
-  outcome: Schema.Literals(["completed", "cancelled", "failed", "interrupted"]),
+  outcome: Schema.Literals(terminalOutcomes),
   sequence: Schema.Int.check(Schema.isGreaterThan(0)),
   diagnostic: Schema.NullOr(Schema.String),
   meta: Schema.optionalKey(HostMetaSchema),
-});
+}) satisfies Schema.Codec<SessionTerminal>;
 
-const SessionCompactionMarkerSchema: Schema.Codec<SessionCompactionMarker> =
-  Schema.Struct({
-    id: Schema.String,
-    sequence: Schema.Int.check(Schema.isGreaterThan(0)),
-    at: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-    tokensBefore: Schema.NullOr(Schema.Number),
-    tokensAfter: Schema.NullOr(Schema.Number),
-    trigger: Schema.NullOr(SessionCompactionTriggerSchema),
-  });
+const SessionCompactionMarkerSchema = Schema.Struct({
+  id: Schema.String,
+  sequence: Schema.Int.check(Schema.isGreaterThan(0)),
+  at: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  tokensBefore: Schema.NullOr(Schema.Number),
+  tokensAfter: Schema.NullOr(Schema.Number),
+  trigger: Schema.NullOr(SessionCompactionTriggerSchema),
+}) satisfies Schema.Codec<SessionCompactionMarker>;
 
-const SessionCompactionNoticeSchema: Schema.Codec<SessionCompactionNotice> =
-  Schema.Struct({
-    id: Schema.String,
-    sequence: Schema.Int.check(Schema.isGreaterThan(0)),
-    at: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-    trigger: SessionCompactionTriggerSchema,
-    result: Schema.Literals([
-      "nothing_to_compact",
-      "failed",
-      "stale",
-      "insufficient",
-    ]),
-    diagnostic: Schema.NullOr(Schema.String),
-  });
+const SessionCompactionNoticeSchema = Schema.Struct({
+  id: Schema.String,
+  sequence: Schema.Int.check(Schema.isGreaterThan(0)),
+  at: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  trigger: SessionCompactionTriggerSchema,
+  result: Schema.Literals([
+    "nothing_to_compact",
+    "failed",
+    "stale",
+    "insufficient",
+  ]),
+  diagnostic: Schema.NullOr(Schema.String),
+}) satisfies Schema.Codec<SessionCompactionNotice>;
 
 const ProgressTailSchema = Schema.String.check(
   Schema.makeFilter(
@@ -171,16 +180,16 @@ const SessionProgressSchema: Schema.Codec<SessionProgress> = Schema.Struct({
   thinkingTruncated: Schema.Boolean,
 });
 
-const SessionPendingPromptSchema: Schema.Codec<SessionPendingPrompt> =
-  Schema.Struct({
-    commandId: Schema.String,
-    requestId: Schema.String,
-    meta: Schema.optionalKey(HostMetaSchema),
-    origin: Schema.optionalKey(ExtensionOriginSchema),
-    text: Schema.String,
-    images: Schema.optionalKey(Schema.Array(PromptImageSchema)),
-    delivery: Schema.Literals(["steer", "followUp"]),
-  });
+const promptDeliveries = ["steer", "followUp"] as const;
+const SessionPendingPromptSchema = Schema.Struct({
+  commandId: Schema.String,
+  requestId: Schema.String,
+  meta: Schema.optionalKey(HostMetaSchema),
+  origin: Schema.optionalKey(ExtensionOriginSchema),
+  text: Schema.String,
+  images: Schema.optionalKey(Schema.Array(PromptImageSchema)),
+  delivery: Schema.Literals(promptDeliveries),
+}) satisfies Schema.Codec<SessionPendingPrompt>;
 const SessionToolOutputSchema = Schema.Struct({
   toolCallId: Schema.String,
   revision: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
@@ -198,12 +207,11 @@ const ToolOutputSchema = Schema.Array(SessionToolOutputSchema).check(
   Schema.isMaxLength(4),
 );
 
-const SessionPendingPromptsSchema: Schema.Codec<SessionPendingPrompts> =
-  Schema.Struct({
-    total: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-    prompts: Schema.Array(SessionPendingPromptSchema),
-    hasMore: Schema.Boolean,
-  });
+const SessionPendingPromptsSchema = Schema.Struct({
+  total: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  prompts: Schema.Array(SessionPendingPromptSchema),
+  hasMore: Schema.Boolean,
+}) satisfies Schema.Codec<SessionPendingPrompts>;
 
 const SessionContextSchema = Schema.Struct({
   tokens: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
@@ -233,62 +241,255 @@ export const SessionSnapshotSchema = Schema.Struct({
   context: Schema.optionalKey(SessionContextSchema),
 }) satisfies Schema.Codec<SessionSnapshot>;
 
+const HeartbeatFrameSchema = Schema.Struct({
+  kind: Schema.Literal("heartbeat"),
+});
+const ActivityFrameSchema = Schema.Struct({
+  kind: Schema.Literal("activity"),
+  activity: SessionActivitySchema,
+});
+const ToolOutputFrameSchema = Schema.Struct({
+  kind: Schema.Literal("tool_output"),
+  toolOutput: ToolOutputSchema,
+  activity: SessionActivitySchema,
+});
+const UpdateFrameSchema = Schema.Struct({
+  kind: Schema.Literal("update"),
+  delivery: Schema.Literals(["replay", "live"]),
+  cursor: Schema.NullOr(Schema.String),
+  messages: Schema.Array(SessionMessageSchema),
+  terminals: Schema.Array(SessionTerminalSchema),
+  sandboxFailures: Schema.optionalKey(Schema.Array(SandboxFailureEventSchema)),
+  compactions: Schema.optionalKey(Schema.Array(SessionCompactionMarkerSchema)),
+  compactionNotices: Schema.optionalKey(
+    Schema.Array(SessionCompactionNoticeSchema),
+  ),
+  pending: SessionPendingPromptsSchema,
+  activity: SessionActivitySchema,
+  extensions: ExtensionSlotsSchema,
+  attention: SessionAttentionListSchema,
+  context: Schema.optionalKey(SessionContextSchema),
+});
+const ProgressFrameSchema = Schema.Struct({
+  kind: Schema.Literal("progress"),
+  progress: Schema.Struct({
+    messageId: Schema.String,
+    revision: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+    text: Schema.Struct({
+      offset: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+      append: ProgressTailSchema,
+    }),
+    thinking: Schema.Struct({
+      offset: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+      append: ProgressTailSchema,
+    }),
+  }),
+  activity: SessionActivitySchema,
+});
+const ResetFrameSchema = Schema.Struct({
+  kind: Schema.Literal("reset"),
+  reason: Schema.Literal("history_unavailable"),
+  cursor: Schema.NullOr(Schema.String),
+  baseline: SessionSnapshotSchema,
+});
+
+/** Every kind this release knows, for the reader below. */
+const frameKinds = [
+  "heartbeat",
+  "activity",
+  "tool_output",
+  "update",
+  "progress",
+  "reset",
+] satisfies readonly SessionFrame["kind"][];
 /** Closed live-frame grammar shared by servers and remote clients. */
 export const SessionFrameSchema: Schema.Codec<SessionFrame> = Schema.Union([
-  Schema.Struct({ kind: Schema.Literal("heartbeat") }),
-  Schema.Struct({
-    kind: Schema.Literal("activity"),
-    activity: SessionActivitySchema,
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("tool_output"),
-    toolOutput: ToolOutputSchema,
-    activity: SessionActivitySchema,
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("update"),
-    delivery: Schema.Literals(["replay", "live"]),
-    cursor: Schema.NullOr(Schema.String),
-    messages: Schema.Array(SessionMessageSchema),
-    terminals: Schema.Array(SessionTerminalSchema),
-    sandboxFailures: Schema.optionalKey(
-      Schema.Array(SandboxFailureEventSchema),
-    ),
-    compactions: Schema.optionalKey(
-      Schema.Array(SessionCompactionMarkerSchema),
-    ),
-    compactionNotices: Schema.optionalKey(
-      Schema.Array(SessionCompactionNoticeSchema),
-    ),
-    pending: SessionPendingPromptsSchema,
-    activity: SessionActivitySchema,
-    extensions: ExtensionSlotsSchema,
-    attention: SessionAttentionListSchema,
-    context: Schema.optionalKey(SessionContextSchema),
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("progress"),
-    progress: Schema.Struct({
-      messageId: Schema.String,
-      revision: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-      text: Schema.Struct({
-        offset: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-        append: ProgressTailSchema,
-      }),
-      thinking: Schema.Struct({
-        offset: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-        append: ProgressTailSchema,
-      }),
-    }),
-    activity: SessionActivitySchema,
-  }),
-  Schema.Struct({
-    kind: Schema.Literal("reset"),
-    reason: Schema.Literal("history_unavailable"),
-    cursor: Schema.NullOr(Schema.String),
-    baseline: SessionSnapshotSchema,
-  }),
+  HeartbeatFrameSchema,
+  ActivityFrameSchema,
+  ToolOutputFrameSchema,
+  UpdateFrameSchema,
+  ProgressFrameSchema,
+  ResetFrameSchema,
 ]);
+
+// What a client reads. An installed App stays at its release while the host
+// moves on, and refusing one answer would close the whole chat. So a field it
+// does not know is dropped, and a value it does not know in a fixed list is read
+// as below: never as finished, and never as running. The schemas above stay
+// closed; they check what a host sends and stores.
+const UnknownQueueSchema = Schema.Struct({ state: Schema.Literal("unknown") });
+const queueStates: readonly string[] = ["idle", "queued", "running"];
+const isCompactionTrigger = Schema.is(SessionCompactionTriggerSchema);
+const LaterActivitySchema = SessionActivitySchema.mapFields(
+  Struct.assign({
+    queue: Schema.Union([
+      IdleQueueSchema,
+      QueuedQueueSchema.mapFields(
+        Struct.assign({
+          runningWork: Schema.NullOr(
+            Schema.Struct({ phase: valueOr(runningWorkPhases, "thinking") }),
+          ),
+        }),
+      ),
+      RunningQueueSchema,
+      // Work that is named is accepted and not settled: it waits while the Agent
+      // works. Without a name nothing is known, so it is not read as idle.
+      Schema.Struct({
+        state: Schema.String.check(
+          Schema.makeFilter((state) => !queueStates.includes(state)),
+        ),
+        commandId: Schema.optionalKey(Schema.NonEmptyString),
+      }).pipe(
+        Schema.decodeTo(Schema.Union([UnknownQueueSchema, QueuedQueueSchema]), {
+          decode: SchemaGetter.transform(({ commandId }) =>
+            commandId === undefined
+              ? { state: "unknown" as const }
+              : {
+                  state: "queued" as const,
+                  commandId,
+                  runningWork: { phase: "thinking" as const },
+                },
+          ),
+          encode: SchemaGetter.transform((queue) => queue),
+        }),
+      ),
+    ]),
+    compaction: Schema.NullOr(Schema.Struct({ trigger: Schema.String })).pipe(
+      Schema.decodeTo(SessionActivitySchema.fields.compaction, {
+        decode: SchemaGetter.transform((compaction) =>
+          compaction !== null && isCompactionTrigger(compaction.trigger)
+            ? { trigger: compaction.trigger }
+            : null,
+        ),
+        encode: SchemaGetter.transform((compaction) => compaction),
+      }),
+    ),
+  }),
+);
+const LaterTerminalSchema = SessionTerminalSchema.mapFields(
+  Struct.assign({ outcome: valueOr(terminalOutcomes, "interrupted") }),
+);
+// An extension this client cannot place is not active: nothing is read from it.
+const unknownExtensionReason = "This version does not know the state it is in";
+const extensionStates = ["running", "stopped"] as const;
+const LaterExtensionSlotsSchema = Schema.Record(
+  Schema.String,
+  Schema.Union([
+    ExtensionSlotSchema,
+    Schema.Struct({
+      status: Schema.String.check(
+        Schema.makeFilter(
+          (status) => !extensionStates.some((known) => known === status),
+        ),
+      ),
+      revision: ExtensionRevisionSchema,
+    }).pipe(
+      Schema.decodeTo(ExtensionSlotSchema, {
+        decode: SchemaGetter.transform(({ revision }) => ({
+          status: "stopped" as const,
+          revision,
+          reason: unknownExtensionReason,
+        })),
+        encode: SchemaGetter.transform((slot) => slot),
+      }),
+    ),
+  ]),
+);
+const LaterExtensionStatusSchema = ExtensionStatusSchema.mapFields(
+  Struct.assign({ status: Schema.String }),
+).pipe(
+  Schema.decodeTo(ExtensionStatusSchema, {
+    decode: SchemaGetter.transform((extension) => {
+      const status = extensionStates.find(
+        (known) => known === extension.status,
+      );
+      return status === undefined
+        ? {
+            ...extension,
+            status: "stopped" as const,
+            reason: unknownExtensionReason,
+          }
+        : { ...extension, status };
+    }),
+    encode: SchemaGetter.transform((extension) => extension),
+  }),
+);
+const LaterPendingPromptSchema = SessionPendingPromptSchema.mapFields(
+  Struct.assign({
+    delivery: valueOr([...promptDeliveries, "unknown"], "unknown"),
+  }),
+);
+const laterHistory = {
+  pending: SessionPendingPromptsSchema.mapFields(
+    Struct.assign({ prompts: Schema.Array(LaterPendingPromptSchema) }),
+  ),
+  extensions: LaterExtensionSlotsSchema,
+  messages: Schema.Array(
+    SessionMessageSchema.mapFields(
+      Struct.assign({ value: LaterModelMessageSchema }),
+    ),
+  ),
+  terminals: Schema.Array(LaterTerminalSchema),
+  sandboxFailures: Schema.optionalKey(
+    knownItems(
+      SandboxFailureEventSchema,
+      SandboxFailureEventSchema.mapFields(
+        Struct.assign({ tag: Schema.String }),
+      ),
+    ),
+  ),
+  compactions: Schema.optionalKey(
+    Schema.Array(
+      SessionCompactionMarkerSchema.mapFields(
+        Struct.assign({
+          trigger: Schema.NullOr(Schema.String).pipe(
+            Schema.decodeTo(Schema.NullOr(SessionCompactionTriggerSchema), {
+              decode: SchemaGetter.transform((trigger) =>
+                isCompactionTrigger(trigger) ? trigger : null,
+              ),
+              encode: SchemaGetter.transform((trigger) => trigger),
+            }),
+          ),
+        }),
+      ),
+    ),
+  ),
+  compactionNotices: Schema.optionalKey(
+    knownItems(
+      SessionCompactionNoticeSchema,
+      SessionCompactionNoticeSchema.mapFields(
+        Struct.assign({ trigger: Schema.String, result: Schema.String }),
+      ),
+    ),
+  ),
+  activity: LaterActivitySchema,
+};
+const laterActivity = Struct.assign({ activity: LaterActivitySchema });
+const LaterSnapshotSchema = SessionSnapshotSchema.mapFields(
+  Struct.assign(laterHistory),
+) satisfies Schema.Codec<SessionSnapshot, unknown>;
+const LaterFrameSchema = Schema.Union([
+  HeartbeatFrameSchema,
+  ActivityFrameSchema.mapFields(laterActivity),
+  ToolOutputFrameSchema.mapFields(laterActivity),
+  UpdateFrameSchema.mapFields(Struct.assign(laterHistory)),
+  ProgressFrameSchema.mapFields(laterActivity),
+  ResetFrameSchema.mapFields(Struct.assign({ baseline: LaterSnapshotSchema })),
+]) satisfies Schema.Codec<SessionFrame, unknown>;
+
+/** A frame of a later host, of a kind this client does not know. */
+export type UnknownSessionFrame = Readonly<{
+  kind: "unknown";
+  /** It names a history cursor, so it says something about what is saved. */
+  durable: boolean;
+}>;
+const knownFrameKinds: readonly string[] = frameKinds;
+const UnknownFrameSchema = Schema.Struct({
+  kind: Schema.String.check(
+    Schema.makeFilter((kind) => !knownFrameKinds.includes(kind)),
+  ),
+  cursor: Schema.optionalKey(Schema.NullOr(Schema.String)),
+});
 
 /** Decode a durable command acceptance value at an RPC boundary. */
 export const AcceptedSchema: Schema.Codec<Accepted> = Schema.Struct({
@@ -341,12 +542,10 @@ const ForkedSessionSchema: Schema.Codec<ForkedSession> = Schema.Struct({
 });
 
 const decodeSnapshot = Schema.decodeUnknownSync(
-  Schema.fromJsonString(SessionSnapshotSchema),
-  { onExcessProperty: "error" },
+  Schema.fromJsonString(LaterSnapshotSchema),
 );
 const decodeFrame = Schema.decodeUnknownSync(
-  Schema.fromJsonString(SessionFrameSchema),
-  { onExcessProperty: "error" },
+  Schema.fromJsonString(LaterFrameSchema),
 );
 const decodeAccepted = Schema.decodeUnknownSync(
   Schema.fromJsonString(AcceptedSchema),
@@ -361,10 +560,10 @@ const decodeError = Schema.decodeUnknownSync(
   Schema.fromJsonString(ShiitakeErrorWireSchema),
 );
 const decodeExtensionStatus = Schema.decodeUnknownSync(
-  Schema.fromJsonString(ExtensionStatusSchema),
+  Schema.fromJsonString(LaterExtensionStatusSchema),
 );
 const decodeExtensionStatuses = Schema.decodeUnknownSync(
-  Schema.fromJsonString(Schema.Array(ExtensionStatusSchema)),
+  Schema.fromJsonString(Schema.Array(LaterExtensionStatusSchema)),
 );
 const decodeJsonValue = Schema.decodeUnknownSync(
   Schema.fromJsonString(JsonValueSchema),
@@ -402,7 +601,7 @@ export function parseLatestPendingPrompt(
   value: string,
 ): SessionPendingPrompt | null {
   return Schema.decodeUnknownSync(
-    Schema.fromJsonString(Schema.NullOr(SessionPendingPromptSchema)),
+    Schema.fromJsonString(Schema.NullOr(LaterPendingPromptSchema)),
   )(value);
 }
 
@@ -412,24 +611,26 @@ export function parseForkedSession(value: string): ForkedSession {
 }
 
 /** Exact command facts shared by Session clients and host fleet transports. */
-export const commandSettlementSchema: Schema.Codec<CommandSettlement> =
-  Schema.Struct({
-    acceptedSender: Schema.NullOr(Schema.String),
-    delegator: Schema.NullOr(Schema.String),
-    terminal: SessionTerminalSchema,
-    content: Schema.String,
-    usage: Schema.Array(
-      Schema.Struct({ provider: Schema.String, model: Schema.String, usage }),
-    ),
-    toolCalls: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-    waitingOnYou: Schema.Array(
-      Schema.Struct({
-        itemId: Schema.String,
-        kind: Schema.String,
-        summary: Schema.String,
-      }),
-    ).check(Schema.isMaxLength(8)),
-  });
+export const commandSettlementSchema = Schema.Struct({
+  acceptedSender: Schema.NullOr(Schema.String),
+  delegator: Schema.NullOr(Schema.String),
+  terminal: SessionTerminalSchema,
+  content: Schema.String,
+  usage: Schema.Array(
+    Schema.Struct({ provider: Schema.String, model: Schema.String, usage }),
+  ),
+  toolCalls: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  waitingOnYou: Schema.Array(
+    Schema.Struct({
+      itemId: Schema.String,
+      kind: Schema.String,
+      summary: Schema.String,
+    }),
+  ).check(Schema.isMaxLength(8)),
+}) satisfies Schema.Codec<CommandSettlement>;
+const LaterSettlementSchema = commandSettlementSchema.mapFields(
+  Struct.assign({ terminal: LaterTerminalSchema }),
+);
 
 /** A timeout is null on the JSON wire and undefined at the client boundary. */
 export function parseCommandSettlement(
@@ -437,7 +638,7 @@ export function parseCommandSettlement(
 ): CommandSettlement | undefined {
   return (
     Schema.decodeUnknownSync(
-      Schema.fromJsonString(Schema.NullOr(commandSettlementSchema)),
+      Schema.fromJsonString(Schema.NullOr(LaterSettlementSchema)),
     )(value) ?? undefined
   );
 }
@@ -450,6 +651,24 @@ export function parseSessionSnapshot(value: string): SessionSnapshot {
 /** Parse one serialized frame using the public Session grammar. */
 export function parseSessionFrame(value: string): SessionFrame {
   return decodeFrame(value);
+}
+
+const decodeAnyFrame = Schema.decodeUnknownSync(
+  Schema.fromJsonString(Schema.Union([LaterFrameSchema, UnknownFrameSchema])),
+);
+const isUnknownFrame = Schema.is(UnknownFrameSchema);
+
+/**
+ * Parse one serialized frame, or say that its kind is not known here. A known
+ * kind with wrong contents is still refused.
+ */
+export function readSessionFrame(
+  value: string,
+): SessionFrame | UnknownSessionFrame {
+  const frame = decodeAnyFrame(value);
+  return isUnknownFrame(frame)
+    ? { kind: "unknown", durable: frame.cursor !== undefined }
+    : frame;
 }
 
 /** Parse one serialized canonical Shiitake failure. */
@@ -465,6 +684,7 @@ export function parseShiitakeError(value: string): ShiitakeError {
   );
 }
 
+const summaryStates = ["needs_you", "running", "errored", "done"] as const;
 const decodeSessionSummaryPage = Schema.decodeUnknownSync(
   Schema.fromJsonString(
     Schema.Struct({
@@ -472,15 +692,15 @@ const decodeSessionSummaryPage = Schema.decodeUnknownSync(
         Schema.Union([
           Schema.Struct({
             sessionId: Schema.NonEmptyString,
+            state: Schema.Literal("unavailable"),
+          }),
+          Schema.Struct({
+            sessionId: Schema.NonEmptyString,
             createdAt: Schema.Number,
             lastActivityAt: Schema.Number,
             settledAt: Schema.optionalKey(Schema.Number),
             title: Schema.String,
-            state: Schema.Literals(["needs_you", "running", "errored", "done"]),
-          }),
-          Schema.Struct({
-            sessionId: Schema.NonEmptyString,
-            state: Schema.Literal("unavailable"),
+            state: valueOr([...summaryStates, "unknown"], "unknown"),
           }),
         ]),
       ),
@@ -490,7 +710,9 @@ const decodeSessionSummaryPage = Schema.decodeUnknownSync(
 );
 
 /** Decode the existing bounded saved-conversation projection. */
-export function parseSessionSummaryPage(value: string): SessionSummaryPage {
+export function parseSessionSummaryPage(
+  value: string,
+): LaterSessionSummaryPage {
   const page = decodeSessionSummaryPage(value);
   return { sessions: page.sessions, next: page.next };
 }

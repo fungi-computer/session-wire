@@ -16,7 +16,7 @@
 type SessionCapabilities = typeof SessionCapabilitiesSchema.Type;
 ```
 
-Closed capability record advertised by an Agent.
+The capabilities this release knows of an Agent; a later one's are dropped.
 
 ---
 
@@ -398,6 +398,9 @@ type SessionActivity = Readonly<{
     | Readonly<{
         state: "running";
         commandId: string;
+      }>
+    | Readonly<{
+        state: "unknown";
       }>;
   cancellationRequested: boolean;
   retry: Readonly<{
@@ -522,7 +525,7 @@ type SessionPendingPrompt = Readonly<{
   commandId: string;
   text: string;
   images?: PromptCommand["images"];
-  delivery: PromptDelivery;
+  delivery: PromptDelivery | "unknown";
 }>;
 ```
 
@@ -682,7 +685,10 @@ type SessionFrame =
     }>;
 ```
 
-One bounded replay or live frame.
+One bounded replay or live frame. A client of an earlier release does not know a
+kind added here: it leaves the frame out. So a new kind that says something
+about the saved conversation must carry `cursor`; the client then reads the
+conversation again.
 
 ---
 
@@ -815,6 +821,40 @@ One listed conversation, or a saved Session its owner could not read.
 
 ---
 
+### LaterSessionSummaryRow
+
+```ts
+type LaterSessionSummaryRow =
+  | (Omit<SessionSummary, "state"> &
+      Readonly<{
+        sessionId: string;
+        state: SessionInboxState | "unknown";
+      }>)
+  | Readonly<{
+      sessionId: string;
+      state: "unavailable";
+    }>;
+```
+
+What a client reads. `unknown` is a state of a later host that this client does
+not know: the conversation is there, and nothing is claimed about it. An owner
+never answers it.
+
+---
+
+### LaterSessionSummaryPage
+
+```ts
+type LaterSessionSummaryPage = Readonly<{
+  sessions: readonly LaterSessionSummaryRow[];
+  next: string | undefined;
+}>;
+```
+
+One page as a client reads it.
+
+---
+
 ### SessionSummaryPage
 
 ```ts
@@ -836,7 +876,7 @@ type SessionAgent = Readonly<{
   capabilities: () => Promise<SessionCapabilities>;
   createSession: (requestId) => Promise<string>;
   deleteSession: (sessionId) => Promise<boolean>;
-  listSessions: (after?) => Promise<SessionSummaryPage>;
+  listSessions: (after?) => Promise<LaterSessionSummaryPage>;
   extensions: AgentExtensionControls;
   session: (sessionId) => Session;
   close: () => Promise<void>;
@@ -1085,6 +1125,18 @@ Re-exports [parseForkedSession](client-wire.md#parseforkedsession)
 ### parseSessionFrame
 
 Re-exports [parseSessionFrame](client-wire.md#parsesessionframe)
+
+---
+
+### readSessionFrame
+
+Re-exports [readSessionFrame](client-wire.md#readsessionframe)
+
+---
+
+### UnknownSessionFrame
+
+Re-exports [UnknownSessionFrame](client-wire.md#unknownsessionframe)
 
 ---
 

@@ -49,6 +49,15 @@ export type StandardHostMetaResult =
 export type HostMetaOptions = Readonly<{
   schema: Schema.Codec<unknown, Json> | StandardHostMetaSchema;
   /**
+   * Join steering/continued work, or mark an unknown earlier cause. The host
+   * owns that marker's grammar; missing provenance never becomes an author.
+   */
+  mergeWork?: (
+    current: Json | undefined,
+    incoming: Json | undefined,
+    kind: "steer" | "continuation" | "unknown",
+  ) => Json | undefined;
+  /**
    * Host-selected SQLite JSON path to its stable principal identity.
    * The host owns this metadata grammar. When bound metadata is present,
    * pending lookup and exact cancellation stay within that identity.
@@ -95,6 +104,22 @@ export function checkHostMeta(
       "Host metadata does not match the host's schema",
     );
   return stored.success;
+}
+
+/** Keep the host's work policy opaque and validate its combined representation. */
+export function mergeHostWorkMeta(
+  options: HostMetaOptions | undefined,
+  current: Json | undefined,
+  incoming: Json | undefined,
+  kind: "steer" | "continuation" | "unknown" = "steer",
+): Json | undefined {
+  const merged =
+    options?.mergeWork === undefined
+      ? kind === "continuation" && current === undefined
+        ? incoming
+        : current
+      : options.mergeWork(current, incoming, kind);
+  return merged === undefined ? undefined : checkHostMeta(options, merged);
 }
 
 /** Whether two stored metadata values are the same canonical JSON. */

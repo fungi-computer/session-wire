@@ -8,7 +8,11 @@ import {
   assistantTextBlocks,
   textWriter,
 } from "@fungi.computer/mule/assistant-text";
-import type { SessionPendingPrompt, SessionSnapshot } from "./client.js";
+import type {
+  PromptDelivery,
+  SessionPendingPrompt,
+  SessionSnapshot,
+} from "./client.js";
 
 /** The host decides which Agent work may be delivered to this participant. */
 export type ParticipantPolicy = Readonly<{
@@ -28,7 +32,7 @@ export function participantSnapshot(
   owner: ParticipantPolicy,
 ): SessionSnapshot {
   const active =
-    snapshot.activity.queue.state !== "idle" &&
+    "commandId" in snapshot.activity.queue &&
     owner.turnIsCurrent(snapshot.sessionId, snapshot.activity.queue.commandId);
   return {
     ...snapshot,
@@ -74,8 +78,9 @@ export type VisitorLine = VisitorView["lines"][number];
 /** Public pending facts exclude the host's private metadata and admission origin. */
 export type VisitorPendingPrompt = Pick<
   SessionPendingPrompt,
-  "commandId" | "requestId" | "text" | "delivery" | "images"
->;
+  "commandId" | "requestId" | "text" | "images"
+> &
+  Readonly<{ delivery: PromptDelivery }>;
 
 function sourceRequestId(
   meta: SessionSnapshot["messages"][number]["meta"],
@@ -97,7 +102,8 @@ export function visitorPendingPrompt(
     commandId: prompt.commandId,
     requestId: sourceRequestId(prompt.meta),
     text: prompt.text,
-    delivery: prompt.delivery,
+    // A host sends only the closed list. A delivery it cannot place waits its turn.
+    delivery: prompt.delivery === "unknown" ? "followUp" : prompt.delivery,
   };
   if (prompt.images !== undefined)
     return { ...projected, images: prompt.images };
@@ -180,7 +186,12 @@ function visitorReplyText(
   if (!isFailedReply(value)) return text;
   const written = textWriter(value) === "model" ? text : [];
   const { queue } = snapshot.activity;
-  const running = queue.state !== "idle" && queue.commandId === commandId;
+  // In a state it does not know, only the run's own ending says it is over.
+  const running =
+    "commandId" in queue
+      ? queue.commandId === commandId
+      : queue.state === "unknown" &&
+        !snapshot.terminals.some((run) => run.commandId === commandId);
   const last = snapshot.messages.findLast(
     (message) =>
       message.value.role === "assistant" && message.commandId === commandId,
@@ -314,7 +325,7 @@ export function visitorSnapshot(
     }
   }
   const ownWork =
-    snapshot.activity.queue.state !== "idle" &&
+    "commandId" in snapshot.activity.queue &&
     commands.has(snapshot.activity.queue.commandId);
   const pendingPrompts = snapshot.pending.prompts
     .filter(({ meta }) =>
@@ -410,7 +421,7 @@ export function visitorView(
       });
   const commands = visitorCommands(snapshot, visitorId);
   const working =
-    (snapshot.activity.queue.state !== "idle" &&
+    ("commandId" in snapshot.activity.queue &&
       commands.has(snapshot.activity.queue.commandId)) ||
     snapshot.pending.prompts.some(({ meta }) =>
       isChannelParty(messageAuthor(meta), "visitor", visitorId),

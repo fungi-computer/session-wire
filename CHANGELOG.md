@@ -1,5 +1,32 @@
 # @fungi.computer/session-wire
 
+## 0.0.83
+
+### Patch Changes
+
+- Changes since 0.0.82:
+
+  - fix(agents): preserve approval channel labels and origin proofs
+  - fix(session-wire): say that an ended run failed in an unknown state
+  - fix(session-wire): take no unknown state as the end of a visitor's reply
+  - fix(session-wire): do not read an unknown state of a chat's work as idle
+  - fix(session-wire): apply no older frame after a chat was read again
+  - fix(session-wire): show a waiting message whose delivery is not known here
+  - fix(session-wire): read an extension in an unknown state as not active
+  - fix(session-wire): keep a chat open when a frame of an unknown kind arrives
+  - fix(agar): show a conversation whose state this App does not know
+  - fix(session-wire): read a chat with a state or ending a later host added
+  - fix(grove): tell a closed seller from a removed App by its kind
+  - fix(agar): read answers of a later host without the fields we do not know
+  - fix(agent): retain host provenance across durable work
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.49.4
+  - @fungi.computer/mule@0.4.14
+  - @fungi.computer/mycelium@0.6.35
+
 ## 0.0.82
 
 ### Patch Changes

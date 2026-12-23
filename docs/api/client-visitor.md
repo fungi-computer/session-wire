@@ -56,8 +56,11 @@ One visitor-visible line without internal attribution or tool metadata.
 ```ts
 type VisitorPendingPrompt = Pick<
   SessionPendingPrompt,
-  "commandId" | "requestId" | "text" | "delivery" | "images"
->;
+  "commandId" | "requestId" | "text" | "images"
+> &
+  Readonly<{
+    delivery: PromptDelivery;
+  }>;
 ```
 
 Public pending facts exclude the host's private metadata and admission origin.

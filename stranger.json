@@ -36,6 +36,8 @@
     "package/dist/http.js",
     "package/dist/json-value.d.ts",
     "package/dist/json-value.js",
+    "package/dist/later-release.d.ts",
+    "package/dist/later-release.js",
     "package/dist/messages.d.ts",
     "package/dist/messages.js",
     "package/dist/model-preference.d.ts",

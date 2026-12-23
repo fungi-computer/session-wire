@@ -1,4 +1,6 @@
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
+import { valueOr } from "./later-release.js";
 import { ModelFailureSchema } from "@fungi.computer/mule/model-failure";
 import type {
   ImageContent,
@@ -124,9 +126,16 @@ const systemMessage: Schema.Codec<SystemMessage> = Schema.Struct({
   ),
   timestamp: Schema.Number,
 });
-const assistantMessage: Schema.Codec<
-  Extract<ModelMessage, { role: "assistant" }>
-> = Schema.Struct({
+const stopReasons = [
+  "pending",
+  "stop",
+  "length",
+  "toolUse",
+  "error",
+  "aborted",
+  "deferred",
+] as const;
+const assistantMessage = Schema.Struct({
   role: Schema.Literal("assistant"),
   content: Schema.mutable(
     Schema.Array(
@@ -160,15 +169,7 @@ const assistantMessage: Schema.Codec<
     ),
   ),
   usage,
-  stopReason: Schema.Literals([
-    "pending",
-    "stop",
-    "length",
-    "toolUse",
-    "error",
-    "aborted",
-    "deferred",
-  ]),
+  stopReason: Schema.Literals(stopReasons),
   deferred: Schema.optionalKey(
     Schema.Struct({
       provider: Schema.String,
@@ -188,7 +189,7 @@ const assistantMessage: Schema.Codec<
   endTurn: Schema.optionalKey(Schema.Boolean),
   timestamp: Schema.Number,
   durationMs: Schema.optionalKey(Schema.Number),
-});
+}) satisfies Schema.Codec<Extract<ModelMessage, { role: "assistant" }>>;
 const toolResultMessage: Schema.Codec<Omit<ToolResultMessage, "details">> =
   Schema.Struct({
     role: Schema.Literal("toolResult"),
@@ -210,3 +211,18 @@ export const StoredPiMessageSchema: Schema.Codec<ModelMessage> = Schema.Union([
   assistantMessage,
   toolResultMessage,
 ]);
+
+/**
+ * The same messages as a client reads them from a host of a later release. An
+ * answer that stopped for a reason this client does not know is shown as one
+ * that did not finish, never as complete.
+ */
+export const LaterModelMessageSchema: Schema.Codec<ModelMessage, unknown> =
+  Schema.Union([
+    systemMessage,
+    userMessage,
+    assistantMessage.mapFields(
+      Struct.assign({ stopReason: valueOr(stopReasons, "error") }),
+    ),
+    toolResultMessage,
+  ]);

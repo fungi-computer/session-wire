@@ -23,7 +23,7 @@ import type {
   SessionFrame,
   SessionSnapshot,
   SessionPendingPrompt,
-  SessionSummaryPage,
+  LaterSessionSummaryPage,
   SubscribeOptions,
   WatchOptions,
 } from "./client.js";
@@ -157,7 +157,7 @@ export type SessionAgentEffect = Readonly<{
   /** Read one bounded page of existing conversations through the store owner. */
   listSessions: (
     after?: string,
-  ) => Effect.Effect<SessionSummaryPage, ShiitakeError>;
+  ) => Effect.Effect<LaterSessionSummaryPage, ShiitakeError>;
   /** List, resume and call rostered extensions. */
   extensions: SessionEffectAgentExtensions;
   /** Address a session without performing I/O. */

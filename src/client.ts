@@ -67,6 +67,8 @@ export {
   parseWithdrawResult,
   parseForkedSession,
   parseSessionFrame,
+  readSessionFrame,
+  type UnknownSessionFrame,
   parseSessionSnapshot,
   parseSessionSummaryPage,
   parseShiitakeError,
@@ -256,7 +258,12 @@ export type SessionActivity = Readonly<{
         /** Live work ahead of this command; null means no executor work is active. */
         runningWork: AgentRunningWork | null;
       }>
-    | Readonly<{ state: "running"; commandId: string }>;
+    | Readonly<{ state: "running"; commandId: string }>
+    /**
+     * Only ever read, from a later host: a state this client does not know, with
+     * no work named. It is neither idle nor running. No host sends it.
+     */
+    | Readonly<{ state: "unknown" }>;
   /** A cancellation of the head work was requested but has not settled. */
   cancellationRequested: boolean;
   /** The running work's latest retry is waiting to be attempted, else null. */
@@ -373,7 +380,11 @@ export type SessionPendingPrompt = Readonly<{
   commandId: string;
   text: string;
   images?: PromptCommand["images"];
-  delivery: PromptDelivery;
+  /**
+   * How it will enter the conversation. `unknown` is only ever read, from a
+   * later host: the prompt waits, and nothing more is claimed. No host sends it.
+   */
+  delivery: PromptDelivery | "unknown";
 }>;
 
 /** Bounded current admission view, in acceptance order rather than execution order. */
@@ -482,7 +493,12 @@ export type SessionSnapshot = Readonly<{
   context?: SessionContext;
 }>;
 
-/** One bounded replay or live frame. */
+/**
+ * One bounded replay or live frame. A client of an earlier release does not
+ * know a kind added here: it leaves the frame out. So a new kind that says
+ * something about the saved conversation must carry `cursor`; the client then
+ * reads the conversation again.
+ */
 export type SessionFrame =
   | Readonly<{
       /** Process-local liveness only: never a durable cursor or activity fact. */
@@ -658,6 +674,22 @@ export type SessionSummaryRow =
   | Readonly<{ sessionId: string; state: "unavailable" }>;
 
 /**
+ * What a client reads. `unknown` is a state of a later host that this client
+ * does not know: the conversation is there, and nothing is claimed about it.
+ * An owner never answers it.
+ */
+export type LaterSessionSummaryRow =
+  | (Omit<SessionSummary, "state"> &
+      Readonly<{ sessionId: string; state: SessionInboxState | "unknown" }>)
+  | Readonly<{ sessionId: string; state: "unavailable" }>;
+
+/** One page as a client reads it. */
+export type LaterSessionSummaryPage = Readonly<{
+  sessions: readonly LaterSessionSummaryRow[];
+  next: string | undefined;
+}>;
+
+/**
  * One owner-bounded page: `needs_you`, then `running`, then settled rows, each
  * newest activity first. `next` is an opaque owner cursor.
  */
@@ -678,7 +710,7 @@ export type SessionAgent = Readonly<{
    */
   deleteSession: (sessionId: string) => Promise<boolean>;
   /** Enumerate existing conversations without creating or touching them. */
-  listSessions: (after?: string) => Promise<SessionSummaryPage>;
+  listSessions: (after?: string) => Promise<LaterSessionSummaryPage>;
   /** List, resume and call rostered extensions. */
   extensions: AgentExtensionControls;
   /** Address a session without performing I/O. */

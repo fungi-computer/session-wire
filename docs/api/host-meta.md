@@ -50,6 +50,7 @@ One Standard Schema validation outcome; only acceptance matters here.
 ```ts
 type HostMetaOptions = Readonly<{
   schema: Schema.Codec<unknown, Json> | StandardHostMetaSchema;
+  mergeWork?: (current, incoming, kind) => Json | undefined;
   identityPath?: string | readonly string[];
 }>;
 ```
@@ -83,14 +84,37 @@ host's schema when it supplied one. Fails as an invalid contract.
 
 #### Parameters
 
-| Parameter | Type                                                                                                                                                                                                                                                                                                                                         |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `options` | \| `Readonly`\<\{ `schema`: \| `Readonly`\<\{ `~standard`: `Readonly`\<\{ `validate`: (`value`) => \| [`StandardHostMetaResult`](#standardhostmetaresult) \| `PromiseLike`\<...\>; \}\>; \}\> \| `Codec`\<`unknown`, [`Json`](extensions.md#json), `never`, `never`\>; `identityPath?`: `string` \| readonly `string`[]; \}\> \| `undefined` |
-| `meta`    | [`Json`](extensions.md#json)                                                                                                                                                                                                                                                                                                                 |
+| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `options` | \| `Readonly`\<\{ `schema`: \| `Readonly`\<\{ `~standard`: `Readonly`\<\{ `validate`: (`value`) => \| [`StandardHostMetaResult`](#standardhostmetaresult) \| `PromiseLike`\<...\>; \}\>; \}\> \| `Codec`\<`unknown`, [`Json`](extensions.md#json), `never`, `never`\>; `mergeWork?`: (`current`, `incoming`, `kind`) => [`Json`](extensions.md#json) \| `undefined`; `identityPath?`: `string` \| readonly `string`[]; \}\> \| `undefined` |
+| `meta`    | [`Json`](extensions.md#json)                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 #### Returns
 
 [`Json`](extensions.md#json)
+
+---
+
+### mergeHostWorkMeta()
+
+```ts
+function mergeHostWorkMeta(options, current, incoming, kind?): Json | undefined;
+```
+
+Keep the host's work policy opaque and validate its combined representation.
+
+#### Parameters
+
+| Parameter  | Type                                                                                                                                                                                                                                                                                                                                                                                                                                       | Default value |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
+| `options`  | \| `Readonly`\<\{ `schema`: \| `Readonly`\<\{ `~standard`: `Readonly`\<\{ `validate`: (`value`) => \| [`StandardHostMetaResult`](#standardhostmetaresult) \| `PromiseLike`\<...\>; \}\>; \}\> \| `Codec`\<`unknown`, [`Json`](extensions.md#json), `never`, `never`\>; `mergeWork?`: (`current`, `incoming`, `kind`) => [`Json`](extensions.md#json) \| `undefined`; `identityPath?`: `string` \| readonly `string`[]; \}\> \| `undefined` | `undefined`   |
+| `current`  | [`Json`](extensions.md#json) \| `undefined`                                                                                                                                                                                                                                                                                                                                                                                                | `undefined`   |
+| `incoming` | [`Json`](extensions.md#json) \| `undefined`                                                                                                                                                                                                                                                                                                                                                                                                | `undefined`   |
+| `kind`     | `"steer"` \| `"unknown"` \| `"continuation"`                                                                                                                                                                                                                                                                                                                                                                                               | `"steer"`     |
+
+#### Returns
+
+[`Json`](extensions.md#json) \| `undefined`
 
 ---
 

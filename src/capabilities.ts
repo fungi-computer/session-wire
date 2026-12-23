@@ -8,10 +8,9 @@ export const SessionCapabilitiesSchema = Schema.Struct({
   modelPreference: Schema.Boolean,
   extensions: Schema.Boolean,
 });
-/** Closed capability record advertised by an Agent. */
+/** The capabilities this release knows of an Agent; a later one's are dropped. */
 export type SessionCapabilities = typeof SessionCapabilitiesSchema.Type;
 /** Decode the engine's serialized capability response. */
 export const parseSessionCapabilities = Schema.decodeUnknownSync(
   Schema.fromJsonString(SessionCapabilitiesSchema),
-  { onExcessProperty: "error" },
 );

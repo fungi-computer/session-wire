@@ -91,3 +91,15 @@ const StoredPiMessageSchema: Schema.Codec<ModelMessage>;
 ```
 
 Model content only; application data is carried by the surrounding entry.
+
+---
+
+### LaterModelMessageSchema
+
+```ts
+const LaterModelMessageSchema: Schema.Codec<ModelMessage, unknown>;
+```
+
+The same messages as a client reads them from a host of a later release. An
+answer that stopped for a reason this client does not know is shown as one that
+did not finish, never as complete.

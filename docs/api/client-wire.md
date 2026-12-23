@@ -8,6 +8,19 @@
 
 # client-wire
 
+## Type Aliases
+
+### UnknownSessionFrame
+
+```ts
+type UnknownSessionFrame = Readonly<{
+  kind: "unknown";
+  durable: boolean;
+}>;
+```
+
+A frame of a later host, of a kind this client does not know.
+
 ## Variables
 
 ### SessionSnapshotSchema
@@ -23,44 +36,26 @@ const SessionSnapshotSchema: Struct<{
   cursor: NullOr<String>;
   hasMore: Boolean;
   oldestCursor: optionalKey<NullOr<String>>;
-  messages: $Array<Codec<Readonly<{
-     requestId?: string;
-     meta?: Json;
-     data?: Json;
-     origin?: Readonly<{
-        extensionId: string;
-        correlation: string | null;
-     }>;
-     id: string;
-     sequence: number;
-     commandId: string | null;
-     value: ModelMessage;
-   }>, Readonly<{
-     requestId?: string;
-     meta?: Json;
-     data?: Json;
-     origin?: Readonly<{
-        extensionId: string;
-        correlation: string | null;
-     }>;
-     id: string;
-     sequence: number;
-     commandId: string | null;
-     value: ModelMessage;
-  }>, never, never>>;
-  terminals: $Array<Codec<Readonly<{
-     commandId: string;
-     outcome: "completed" | "cancelled" | "failed" | "interrupted";
-     sequence: number;
-     diagnostic: string | null;
-     meta?: Json;
-   }>, Readonly<{
-     commandId: string;
-     outcome: "completed" | "cancelled" | "failed" | "interrupted";
-     sequence: number;
-     diagnostic: string | null;
-     meta?: Json;
-  }>, never, never>>;
+  messages: $Array<Struct<{
+     requestId: optionalKey<String>;
+     meta: optionalKey<Codec<Json, Json, never, never>>;
+     data: optionalKey<Codec<Json, Json, never, never>>;
+     origin: optionalKey<Struct<{
+        extensionId: String;
+        correlation: NullOr<String>;
+     }>>;
+     id: String;
+     sequence: Int;
+     commandId: NullOr<String>;
+     value: Codec<ModelMessage, ModelMessage, never, never>;
+  }>>;
+  terminals: $Array<Struct<{
+     commandId: String;
+     outcome: Literals<readonly ["completed", "cancelled", "failed", "interrupted"]>;
+     sequence: Int;
+     diagnostic: NullOr<String>;
+     meta: optionalKey<Codec<Json, Json, never, never>>;
+  }>>;
   sandboxFailures: optionalKey<$Array<Struct<{
      kind: Literal<"sandbox_failure">;
      ref: String;
@@ -71,130 +66,69 @@ const SessionSnapshotSchema: Struct<{
      fields: $Record<String, Codec<JSONType, JSONType, never, never>>;
      healthAlert: Boolean;
   }>>>;
-  compactions: optionalKey<$Array<Codec<Readonly<{
-     id: string;
-     sequence: number;
-     at: number;
-     tokensBefore: number | null;
-     tokensAfter: number | null;
-     trigger: SessionCompactionTrigger | null;
-   }>, Readonly<{
-     id: string;
-     sequence: number;
-     at: number;
-     tokensBefore: number | null;
-     tokensAfter: number | null;
-     trigger: SessionCompactionTrigger | null;
-  }>, never, never>>>;
-  compactionNotices: optionalKey<$Array<Codec<Readonly<{
-     id: string;
-     sequence: number;
-     at: number;
-     trigger: SessionCompactionTrigger;
-     result: "failed" | "nothing_to_compact" | "stale" | "insufficient";
-     diagnostic: string | null;
-   }>, Readonly<{
-     id: string;
-     sequence: number;
-     at: number;
-     trigger: SessionCompactionTrigger;
-     result: "failed" | "nothing_to_compact" | "stale" | "insufficient";
-     diagnostic: string | null;
-  }>, never, never>>>;
-  pending: Codec<Readonly<{
-     total: number;
-     prompts: readonly Readonly<{
-        requestId: string;
-        meta?: Json;
-        origin?: Readonly<{
-           extensionId: ...;
-           correlation: ...;
-        }>;
-        commandId: string;
-        text: string;
-        images?: readonly object[];
-        delivery: PromptDelivery;
-     }>[];
-     hasMore: boolean;
-   }>, Readonly<{
-     total: number;
-     prompts: readonly Readonly<{
-        requestId: string;
-        meta?: Json;
-        origin?: Readonly<{
-           extensionId: ...;
-           correlation: ...;
-        }>;
-        commandId: string;
-        text: string;
-        images?: readonly object[];
-        delivery: PromptDelivery;
-     }>[];
-     hasMore: boolean;
-  }>, never, never>;
-  activity: Codec<Readonly<{
-     queue:   | Readonly<{
-        state: "idle";
-      }>
-        | Readonly<{
-        state: "queued";
-        commandId: string;
-        runningWork:   | Readonly<{
+  compactions: optionalKey<$Array<Struct<{
+     id: String;
+     sequence: Int;
+     at: Int;
+     tokensBefore: NullOr<Number>;
+     tokensAfter: NullOr<Number>;
+     trigger: NullOr<Literals<readonly ["manual", "threshold", "overflow"]>>;
+  }>>>;
+  compactionNotices: optionalKey<$Array<Struct<{
+     id: String;
+     sequence: Int;
+     at: Int;
+     trigger: Literals<readonly ["manual", "threshold", "overflow"]>;
+     result: Literals<readonly ["nothing_to_compact", "failed", "stale", "insufficient"]>;
+     diagnostic: NullOr<String>;
+  }>>>;
+  pending: Struct<{
+     total: Int;
+     prompts: $Array<Struct<{
+        commandId: String;
+        requestId: String;
+        meta: optionalKey<Codec<Json, Json, never, never>>;
+        origin: optionalKey<Struct<{
+           extensionId: String;
+           correlation: NullOr<...>;
+        }>>;
+        text: String;
+        images: optionalKey<$Array<Struct<{
+           type: ...;
+           data: ...;
+           mimeType: ...;
+        }>>>;
+        delivery: Literals<readonly ["steer", "followUp"]>;
+     }>>;
+     hasMore: Boolean;
+  }>;
+  activity: Struct<{
+     queue: Union<readonly [Struct<{
+        state: Literal<"idle">;
+      }>, Struct<{
+        state: Literal<"queued">;
+        commandId: NonEmptyString;
+        runningWork: NullOr<Struct<{
            phase: ...;
-         }>
-           | null;
-      }>
-        | Readonly<{
-        state: "running";
-        commandId: string;
-      }>;
-     cancellationRequested: boolean;
-     retry:   | Readonly<{
-        attempt: number;
-        maxAttempts: number;
-        delayMs: number;
-        errorMessage: string;
-        scheduledAt: number;
-      }>
-        | null;
-     activeTool: string | null;
-     lastModelChoiceSequence: number | null;
-     compaction:   | Readonly<{
-        trigger: SessionCompactionTrigger;
-      }>
-        | null;
-   }>, Readonly<{
-     queue:   | Readonly<{
-        state: "idle";
-      }>
-        | Readonly<{
-        state: "queued";
-        commandId: string;
-        runningWork:   | Readonly<{
-           phase: ...;
-         }>
-           | null;
-      }>
-        | Readonly<{
-        state: "running";
-        commandId: string;
-      }>;
-     cancellationRequested: boolean;
-     retry:   | Readonly<{
-        attempt: number;
-        maxAttempts: number;
-        delayMs: number;
-        errorMessage: string;
-        scheduledAt: number;
-      }>
-        | null;
-     activeTool: string | null;
-     lastModelChoiceSequence: number | null;
-     compaction:   | Readonly<{
-        trigger: SessionCompactionTrigger;
-      }>
-        | null;
-  }>, never, never>;
+        }>>;
+      }>, Struct<{
+        state: Literal<"running">;
+        commandId: NonEmptyString;
+     }>]>;
+     cancellationRequested: Boolean;
+     retry: NullOr<Struct<{
+        attempt: Int;
+        maxAttempts: Int;
+        delayMs: Int;
+        errorMessage: String;
+        scheduledAt: Int;
+     }>>;
+     activeTool: NullOr<String>;
+     lastModelChoiceSequence: NullOr<Int>;
+     compaction: NullOr<Struct<{
+        trigger: Literals<readonly ["manual", "threshold", "overflow"]>;
+     }>>;
+  }>;
   progress: NullOr<Codec<Readonly<{
      messageId: string;
      revision: number;
@@ -299,7 +233,35 @@ A delegated send is accepted by its owner or held in durable mail custody.
 ### commandSettlementSchema
 
 ```ts
-const commandSettlementSchema: Schema.Codec<CommandSettlement>;
+const commandSettlementSchema: Struct<{
+  acceptedSender: NullOr<String>;
+  delegator: NullOr<String>;
+  terminal: Struct<{
+    commandId: String;
+    outcome: Literals<
+      readonly ["completed", "cancelled", "failed", "interrupted"]
+    >;
+    sequence: Int;
+    diagnostic: NullOr<String>;
+    meta: optionalKey<Codec<Json, Json, never, never>>;
+  }>;
+  content: String;
+  usage: $Array<
+    Struct<{
+      provider: String;
+      model: String;
+      usage: Codec<Usage, Usage, never, never>;
+    }>
+  >;
+  toolCalls: Int;
+  waitingOnYou: $Array<
+    Struct<{
+      itemId: String;
+      kind: String;
+      summary: String;
+    }>
+  >;
+}>;
 ```
 
 Exact command facts shared by Session clients and host fleet transports.
@@ -468,7 +430,7 @@ function parseLatestPendingPrompt(value): Readonly<{
   commandId: string;
   text: string;
   images?: readonly object[];
-  delivery: PromptDelivery;
+  delivery: PromptDelivery | "unknown";
 }> | null;
 ```
 
@@ -485,8 +447,8 @@ Decode the host-authorized newest pending lookup, including an empty result.
 \| `Readonly`\<\{ `requestId`: `string`; `meta?`: [`Json`](extensions.md#json);
 `origin?`: `Readonly`\<\{ `extensionId`: `string`; `correlation`: `string` \|
 `null`; \}\>; `commandId`: `string`; `text`: `string`; `images?`: readonly
-`object`[]; `delivery`: [`PromptDelivery`](client-boundary.md#promptdelivery);
-\}\> \| `null`
+`object`[]; `delivery`: [`PromptDelivery`](client-boundary.md#promptdelivery) \|
+`"unknown"`; \}\> \| `null`
 
 ---
 
@@ -589,6 +551,33 @@ Parse one serialized frame using the public Session grammar.
 
 ---
 
+### readSessionFrame()
+
+```ts
+function readSessionFrame(value):
+  | SessionFrame
+  | Readonly<{
+      kind: "unknown";
+      durable: boolean;
+    }>;
+```
+
+Parse one serialized frame, or say that its kind is not known here. A known kind
+with wrong contents is still refused.
+
+#### Parameters
+
+| Parameter | Type     |
+| --------- | -------- |
+| `value`   | `string` |
+
+#### Returns
+
+\| [`SessionFrame`](client.md#sessionframe) \| `Readonly`\<\{ `kind`:
+`"unknown"`; `durable`: `boolean`; \}\>
+
+---
+
 ### parseShiitakeError()
 
 ```ts
@@ -612,7 +601,7 @@ Parse one serialized canonical Shiitake failure.
 ### parseSessionSummaryPage()
 
 ```ts
-function parseSessionSummaryPage(value): SessionSummaryPage;
+function parseSessionSummaryPage(value): LaterSessionSummaryPage;
 ```
 
 Decode the existing bounded saved-conversation projection.
@@ -625,7 +614,7 @@ Decode the existing bounded saved-conversation projection.
 
 #### Returns
 
-[`SessionSummaryPage`](client.md#sessionsummarypage)
+[`LaterSessionSummaryPage`](client.md#latersessionsummarypage)
 
 ---
 
