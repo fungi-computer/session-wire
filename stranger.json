@@ -44,6 +44,8 @@
     "package/dist/model-preference.js",
     "package/dist/origin.d.ts",
     "package/dist/origin.js",
+    "package/dist/prompt-bytes.d.ts",
+    "package/dist/prompt-bytes.js",
     "package/dist/remote-client.d.ts",
     "package/dist/remote-client.js",
     "package/dist/session-attention.d.ts",
@@ -96,7 +98,7 @@
       "example": {
         "file": "home.ts",
         "title": "Connect to an Agent",
-        "caption": "Supply a host-owned fetch and discover the deployed engine\u2019s capabilities."
+        "caption": "Supply a host-owned fetch and discover the deployed engine’s capabilities."
       },
       "ladder": {
         "start": [

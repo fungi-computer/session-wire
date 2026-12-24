@@ -74,6 +74,11 @@ export {
   parseShiitakeError,
 } from "./client-wire.js";
 
+export {
+  maximumPromptBytes,
+  maximumPromptImageCharacters,
+  promptBytes,
+} from "./prompt-bytes.js";
 export type {
   AbortCommand,
   BranchCommand,

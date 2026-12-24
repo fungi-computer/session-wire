@@ -932,6 +932,27 @@ Decode the engine's serialized capability response.
 | `modelPreference` | `boolean` | `Schema.Boolean` |
 | `extensions`      | `boolean` | `Schema.Boolean` |
 
+---
+
+### maximumPromptImageCharacters
+
+```ts
+const maximumPromptImageCharacters: number;
+```
+
+Base64 characters of one image. Installed clients read queued images under it.
+
+---
+
+### maximumPromptBytes
+
+```ts
+const maximumPromptBytes: 1700000 = 1_700_000;
+```
+
+One message, text and images together, as the JSON its chat entry stores. A
+Durable Object row holds 2 MB; the rest is room for the entry's other fields.
+
 ## Functions
 
 ### appendSessionProgress()
@@ -966,6 +987,27 @@ Fold a decoded append once; a missing prefix waits for an owner reset.
 \| `Readonly`\<\{ `messageId`: `string`; `revision`: `number`; `text`: `string`;
 `thinking`: `string`; `textOffset`: `number`; `thinkingOffset`: `number`;
 `textTruncated`: `boolean`; `thinkingTruncated`: `boolean`; \}\> \| `null`
+
+---
+
+### promptBytes()
+
+```ts
+function promptBytes(text, images?): number;
+```
+
+Bytes a message takes in its chat entry, escapes and image fields included.
+
+#### Parameters
+
+| Parameter | Type                                                                   | Default value |
+| --------- | ---------------------------------------------------------------------- | ------------- |
+| `text`    | `string`                                                               | `undefined`   |
+| `images`  | readonly `Readonly`\<\{ `mimeType`: `string`; `data`: `string`; \}\>[] | `[]`          |
+
+#### Returns
+
+`number`
 
 ## References
 

@@ -1,3 +1,8 @@
+import {
+  maximumPromptBytes,
+  maximumPromptImageCharacters,
+  promptBytes,
+} from "./prompt-bytes.js";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
@@ -35,7 +40,7 @@ export const PromptImageSchema = Schema.Struct({
   type: Schema.Literal("image"),
   data: Schema.String.check(
     Schema.isMinLength(1),
-    Schema.isMaxLength(1024 * 1024),
+    Schema.isMaxLength(maximumPromptImageCharacters),
     Schema.isBase64(),
   ),
   mimeType: Schema.String.check(
@@ -46,7 +51,6 @@ export const PromptImageSchema = Schema.Struct({
 });
 const PromptImagesSchema = Schema.Array(PromptImageSchema).check(
   Schema.isMinLength(1),
-  Schema.isMaxLength(8),
 );
 /** Delivery policy for input accepted while a Session run is active. */
 export type PromptDelivery = "steer" | "followUp";
@@ -97,12 +101,7 @@ export const PromptCommandSchema = Schema.Struct({
   Schema.makeFilter(
     (value) =>
       (value.text.length > 0 || (value.images?.length ?? 0) > 0) &&
-      encoder.encode(value.text).byteLength +
-        (value.images ?? []).reduce(
-          (bytes, image) => bytes + image.data.length,
-          0,
-        ) <=
-        1024 * 1024,
+      promptBytes(value.text, value.images) <= maximumPromptBytes,
   ),
 );
 /** The command to stop the active run and its queued prompts. */

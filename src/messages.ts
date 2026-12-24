@@ -1,7 +1,11 @@
 import * as Schema from "effect/Schema";
+import * as SchemaGetter from "effect/SchemaGetter";
 import * as Struct from "effect/Struct";
 import { valueOr } from "./later-release.js";
-import { ModelFailureSchema } from "@fungi.computer/mule/model-failure";
+import {
+  ModelFailureSchema,
+  type ModelFailure,
+} from "@fungi.computer/mule/model-failure";
 import type {
   ImageContent,
   JsonValue,
@@ -212,6 +216,74 @@ export const StoredPiMessageSchema: Schema.Codec<ModelMessage> = Schema.Union([
   toolResultMessage,
 ]);
 
+const failureCodes = {
+  "usage-limit-reached": true,
+  "rate-limit": true,
+  model_retired: true,
+  overloaded: true,
+  provider_unavailable: true,
+  provider_rejected: true,
+  setup_required: true,
+  tools_unsupported: true,
+  request_failed: true,
+  supplier_timeout: true,
+  insufficient_credit: true,
+} satisfies Record<ModelFailure["cause"]["code"], true>;
+const isModelFailure = Schema.is(ModelFailureSchema);
+/**
+ * A failure of a later host. A code this client does not know is a request that
+ * failed for an unknown reason; the message keeps its own text. A usage limit
+ * loses only the part this client does not know. Refusing either would close
+ * the whole chat. A known code with wrong contents is still refused.
+ */
+const LaterModelFailureSchema: Schema.Codec<ModelFailure, unknown> =
+  Schema.Union([
+    ModelFailureSchema,
+    Schema.Struct({
+      provider: Schema.String,
+      cause: Schema.Struct({
+        code: Schema.Literal("usage-limit-reached"),
+        cause: Schema.optionalKey(Schema.String),
+        resetAt: Schema.optionalKey(Schema.Number),
+        limit: Schema.optionalKey(Schema.String),
+      }),
+    }).pipe(
+      Schema.decodeTo(Schema.toType(ModelFailureSchema), {
+        decode: SchemaGetter.transform(({ provider, cause }) => {
+          const { code, resetAt, ...named } = cause;
+          const known = Object.entries(named).filter(([name, value]) =>
+            isModelFailure({ provider, cause: { code, [name]: value } }),
+          );
+          return {
+            provider,
+            cause: {
+              code,
+              ...(resetAt !== undefined && { resetAt }),
+              ...Object.fromEntries(known),
+            },
+          };
+        }),
+        encode: SchemaGetter.forbidden(() => "Only a client reads this"),
+      }),
+    ),
+    Schema.Struct({
+      provider: Schema.String,
+      cause: Schema.Struct({
+        code: Schema.String.check(
+          Schema.makeFilter((code) => !Object.hasOwn(failureCodes, code)),
+        ),
+      }),
+    }).pipe(
+      Schema.decodeTo(Schema.toType(ModelFailureSchema), {
+        decode: SchemaGetter.transform(({ provider }) => ({
+          provider,
+          cause: { code: "request_failed" as const },
+        })),
+        encode: SchemaGetter.forbidden(() => "Only a client reads this"),
+      }),
+    ),
+  ]);
+
 /**
  * The same messages as a client reads them from a host of a later release. An
  * answer that stopped for a reason this client does not know is shown as one
@@ -222,7 +294,10 @@ export const LaterModelMessageSchema: Schema.Codec<ModelMessage, unknown> =
     systemMessage,
     userMessage,
     assistantMessage.mapFields(
-      Struct.assign({ stopReason: valueOr(stopReasons, "error") }),
+      Struct.assign({
+        stopReason: valueOr(stopReasons, "error"),
+        modelFailure: Schema.optionalKey(LaterModelFailureSchema),
+      }),
     ),
     toolResultMessage,
   ]);

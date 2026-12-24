@@ -1,5 +1,22 @@
 # @fungi.computer/session-wire
 
+## 0.0.86
+
+### Patch Changes
+
+- Changes since 0.0.85:
+
+  - fix(session-wire): keep a chat open after a failure of a later host
+  - fix(parakeet): keep each picture within what a message accepts
+  - fix(session-wire): carry 1.7 MB of text and pictures in one message
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.50.0
+  - @fungi.computer/mule@0.5.0
+  - @fungi.computer/mycelium@0.6.38
+
 ## 0.0.85
 
 ### Patch Changes
