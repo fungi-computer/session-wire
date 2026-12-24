@@ -1,5 +1,20 @@
 # @fungi.computer/session-wire
 
+## 0.0.85
+
+### Patch Changes
+
+- Changes since 0.0.84:
+
+  - fix(models): list claude opus 5.6 and sonnet 5.6
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.49.6
+  - @fungi.computer/mule@0.4.15
+  - @fungi.computer/mycelium@0.6.37
+
 ## 0.0.84
 
 ### Patch Changes
