@@ -16,3 +16,18 @@ export function promptBytes(
 ): number {
   return encoder.encode(JSON.stringify({ text, images })).byteLength;
 }
+
+/** Room for one image's own fields beside its data. */
+const imageFieldBytes = 64;
+
+/**
+ * Base64 characters for each of `count` images, for every sender that shrinks
+ * them: the images of one message share what the text leaves. Under 4 there is
+ * no room for any image.
+ */
+export function promptImageCharacters(text: string, count: number): number {
+  const room =
+    Math.floor((maximumPromptBytes - promptBytes(text)) / Math.max(1, count)) -
+    imageFieldBytes;
+  return Math.min(room, maximumPromptImageCharacters);
+}

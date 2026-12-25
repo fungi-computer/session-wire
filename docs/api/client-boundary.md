@@ -493,47 +493,6 @@ Decode the request body that reserves a Session identity.
 
 ---
 
-### decodeClientAcceptedCommand
-
-```ts
-const decodeClientAcceptedCommand: (
-  input,
-  options?,
-) => Result<
-  | {
-      delivery: "steer" | "followUp";
-      requestId: string;
-      type: "prompt";
-      text: string;
-      images?: readonly object[];
-    }
-  | {
-      type: "compact";
-      requestId: string;
-      instructions?: string;
-    },
-  SchemaError
->;
-```
-
-The accepted-command door's one decoder for queued Session work.
-
-#### Parameters
-
-| Parameter  | Type           |
-| ---------- | -------------- |
-| `input`    | `unknown`      |
-| `options?` | `ParseOptions` |
-
-#### Returns
-
-`Result`\< \| \{ `delivery`: `"steer"` \| `"followUp"`; `requestId`: `string`;
-`type`: `"prompt"`; `text`: `string`; `images?`: readonly `object`[]; \} \| \{
-`type`: `"compact"`; `requestId`: `string`; `instructions?`: `string`; \},
-`SchemaError`\>
-
----
-
 ### decodeClientIdentity
 
 ```ts
@@ -552,161 +511,6 @@ Decode one owner-issued identity (command, extension or cursor).
 #### Returns
 
 `Result`\<`string`, `SchemaError`\>
-
----
-
-### decodeClientSessionCommand
-
-```ts
-const decodeClientSessionCommand: (
-  input,
-  options?,
-) => Result<
-  | {
-      delivery: "steer" | "followUp";
-      requestId: string;
-      type: "prompt";
-      text: string;
-      images?: readonly object[];
-    }
-  | {
-      type: "abort";
-    }
-  | {
-      commandId: string;
-      onlyIfPending?: boolean;
-      type: "cancel";
-    }
-  | {
-      commandId: string;
-      type: "send_now";
-    }
-  | {
-      type: "branch";
-      entryId: string;
-    }
-  | {
-      type: "fork";
-      entryId: string;
-    }
-  | {
-      type: "operator";
-      requestId: string;
-      author: "operator" | "party";
-      text: string;
-    }
-  | {
-      type: "compact";
-      requestId: string;
-      instructions?: string;
-    }
-  | {
-      type: "title";
-      title: string | null;
-    },
-  SchemaError
->;
-```
-
-Decode one closed command before engine admission.
-
-#### Parameters
-
-| Parameter  | Type           |
-| ---------- | -------------- |
-| `input`    | `unknown`      |
-| `options?` | `ParseOptions` |
-
-#### Returns
-
-`Result`\< \| \{ `delivery`: `"steer"` \| `"followUp"`; `requestId`: `string`;
-`type`: `"prompt"`; `text`: `string`; `images?`: readonly `object`[]; \} \| \{
-`type`: `"abort"`; \} \| \{ `commandId`: `string`; `onlyIfPending?`: `boolean`;
-`type`: `"cancel"`; \} \| \{ `commandId`: `string`; `type`: `"send_now"`; \} \|
-\{ `type`: `"branch"`; `entryId`: `string`; \} \| \{ `type`: `"fork"`;
-`entryId`: `string`; \} \| \{ `type`: `"operator"`; `requestId`: `string`;
-`author`: `"operator"` \| `"party"`; `text`: `string`; \} \| \{ `type`:
-`"compact"`; `requestId`: `string`; `instructions?`: `string`; \} \| \{ `type`:
-`"title"`; `title`: `string` \| `null`; \}, `SchemaError`\>
-
----
-
-### decodeClientSessionCommandRequest
-
-```ts
-const decodeClientSessionCommandRequest: (
-  input,
-  options?,
-) => Result<
-  {
-    command:
-      | {
-          delivery: "steer" | "followUp";
-          requestId: string;
-          type: "prompt";
-          text: string;
-          images?: readonly object[];
-        }
-      | {
-          type: "abort";
-        }
-      | {
-          commandId: string;
-          onlyIfPending?: boolean;
-          type: "cancel";
-        }
-      | {
-          commandId: string;
-          type: "send_now";
-        }
-      | {
-          type: "branch";
-          entryId: string;
-        }
-      | {
-          type: "fork";
-          entryId: string;
-        }
-      | {
-          type: "operator";
-          requestId: string;
-          author: "operator" | "party";
-          text: string;
-        }
-      | {
-          type: "compact";
-          requestId: string;
-          instructions?: string;
-        }
-      | {
-          type: "title";
-          title: string | null;
-        };
-  },
-  SchemaError
->;
-```
-
-Decode the HTTP command envelope.
-
-#### Parameters
-
-| Parameter  | Type           |
-| ---------- | -------------- |
-| `input`    | `unknown`      |
-| `options?` | `ParseOptions` |
-
-#### Returns
-
-`Result`\<\{ `command`: \| \{ `delivery`: `"steer"` \| `"followUp"`;
-`requestId`: `string`; `type`: `"prompt"`; `text`: `string`; `images?`: readonly
-`object`[]; \} \| \{ `type`: `"abort"`; \} \| \{ `commandId`: `string`;
-`onlyIfPending?`: `boolean`; `type`: `"cancel"`; \} \| \{ `commandId`: `string`;
-`type`: `"send_now"`; \} \| \{ `type`: `"branch"`; `entryId`: `string`; \} \| \{
-`type`: `"fork"`; `entryId`: `string`; \} \| \{ `type`: `"operator"`;
-`requestId`: `string`; `author`: `"operator"` \| `"party"`; `text`: `string`; \}
-\| \{ `type`: `"compact"`; `requestId`: `string`; `instructions?`: `string`; \}
-\| \{ `type`: `"title"`; `title`: `string` \| `null`; \}; \}, `SchemaError`\>
 
 ---
 
@@ -774,6 +578,192 @@ Decode the strict-after replay cursor from an HTTP query.
 `after?`: `string`; `limit?`: `number`; \}, `SchemaError`\>
 
 ## Functions
+
+### decodeClientAcceptedCommand()
+
+```ts
+function decodeClientAcceptedCommand(...stated): Result<
+  | {
+      delivery: "steer" | "followUp";
+      requestId: string;
+      type: "prompt";
+      text: string;
+      images?: readonly object[];
+    }
+  | {
+      type: "compact";
+      requestId: string;
+      instructions?: string;
+    },
+  SchemaError
+>;
+```
+
+The accepted-command door's one decoder for queued Session work. An in-process
+client, such as a hosted editor, is admitted only here.
+
+#### Parameters
+
+| Parameter   | Type                          |
+| ----------- | ----------------------------- |
+| ...`stated` | \[`unknown`, `ParseOptions`\] |
+
+#### Returns
+
+`Result`\< \| \{ `delivery`: `"steer"` \| `"followUp"`; `requestId`: `string`;
+`type`: `"prompt"`; `text`: `string`; `images?`: readonly `object`[]; \} \| \{
+`type`: `"compact"`; `requestId`: `string`; `instructions?`: `string`; \},
+`SchemaError`\>
+
+---
+
+### decodeClientSessionCommand()
+
+```ts
+function decodeClientSessionCommand(...stated): Result<
+  | {
+      delivery: "steer" | "followUp";
+      requestId: string;
+      type: "prompt";
+      text: string;
+      images?: readonly object[];
+    }
+  | {
+      type: "compact";
+      requestId: string;
+      instructions?: string;
+    }
+  | {
+      type: "abort";
+    }
+  | {
+      commandId: string;
+      onlyIfPending?: boolean;
+      type: "cancel";
+    }
+  | {
+      commandId: string;
+      type: "send_now";
+    }
+  | {
+      type: "branch";
+      entryId: string;
+    }
+  | {
+      type: "fork";
+      entryId: string;
+    }
+  | {
+      type: "operator";
+      requestId: string;
+      author: "operator" | "party";
+      text: string;
+    }
+  | {
+      type: "title";
+      title: string | null;
+    },
+  SchemaError
+>;
+```
+
+Decode one closed command before engine admission.
+
+#### Parameters
+
+| Parameter   | Type                          |
+| ----------- | ----------------------------- |
+| ...`stated` | \[`unknown`, `ParseOptions`\] |
+
+#### Returns
+
+`Result`\< \| \{ `delivery`: `"steer"` \| `"followUp"`; `requestId`: `string`;
+`type`: `"prompt"`; `text`: `string`; `images?`: readonly `object`[]; \} \| \{
+`type`: `"compact"`; `requestId`: `string`; `instructions?`: `string`; \} \| \{
+`type`: `"abort"`; \} \| \{ `commandId`: `string`; `onlyIfPending?`: `boolean`;
+`type`: `"cancel"`; \} \| \{ `commandId`: `string`; `type`: `"send_now"`; \} \|
+\{ `type`: `"branch"`; `entryId`: `string`; \} \| \{ `type`: `"fork"`;
+`entryId`: `string`; \} \| \{ `type`: `"operator"`; `requestId`: `string`;
+`author`: `"operator"` \| `"party"`; `text`: `string`; \} \| \{ `type`:
+`"title"`; `title`: `string` \| `null`; \}, `SchemaError`\>
+
+---
+
+### decodeClientSessionCommandRequest()
+
+```ts
+function decodeClientSessionCommandRequest(...stated): Result<
+  {
+    command:
+      | {
+          delivery: "steer" | "followUp";
+          requestId: string;
+          type: "prompt";
+          text: string;
+          images?: readonly object[];
+        }
+      | {
+          type: "compact";
+          requestId: string;
+          instructions?: string;
+        }
+      | {
+          type: "abort";
+        }
+      | {
+          commandId: string;
+          onlyIfPending?: boolean;
+          type: "cancel";
+        }
+      | {
+          commandId: string;
+          type: "send_now";
+        }
+      | {
+          type: "branch";
+          entryId: string;
+        }
+      | {
+          type: "fork";
+          entryId: string;
+        }
+      | {
+          type: "operator";
+          requestId: string;
+          author: "operator" | "party";
+          text: string;
+        }
+      | {
+          type: "title";
+          title: string | null;
+        };
+  },
+  SchemaError
+>;
+```
+
+Decode the HTTP command envelope.
+
+#### Parameters
+
+| Parameter   | Type                          |
+| ----------- | ----------------------------- |
+| ...`stated` | \[`unknown`, `ParseOptions`\] |
+
+#### Returns
+
+`Result`\<\{ `command`: \| \{ `delivery`: `"steer"` \| `"followUp"`;
+`requestId`: `string`; `type`: `"prompt"`; `text`: `string`; `images?`: readonly
+`object`[]; \} \| \{ `type`: `"compact"`; `requestId`: `string`;
+`instructions?`: `string`; \} \| \{ `type`: `"abort"`; \} \| \{ `commandId`:
+`string`; `onlyIfPending?`: `boolean`; `type`: `"cancel"`; \} \| \{ `commandId`:
+`string`; `type`: `"send_now"`; \} \| \{ `type`: `"branch"`; `entryId`:
+`string`; \} \| \{ `type`: `"fork"`; `entryId`: `string`; \} \| \{ `type`:
+`"operator"`; `requestId`: `string`; `author`: `"operator"` \| `"party"`;
+`text`: `string`; \} \| \{ `type`: `"title"`; `title`: `string` \| `null`; \};
+\}, `SchemaError`\>
+
+---
 
 ### decodeClientSessionId()
 

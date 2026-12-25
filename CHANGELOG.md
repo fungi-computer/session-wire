@@ -1,5 +1,29 @@
 # @fungi.computer/session-wire
 
+## 0.1.1
+
+### Patch Changes
+
+- Changes since 0.1.0:
+
+  - fix(hub): answer the review of the plain failure words
+  - fix(session-wire): keep the admitted prompt typed as a prompt
+  - fix(session-wire): read pictures at the in-process door too
+  - fix(session-wire): keep the command decoders' types readable
+  - fix(hub): keep a member's page from an agent others write to
+  - fix(graft): shrink an editor's large picture instead of refusing it
+  - fix(session-wire): admit a picture under the type its bytes are
+  - fix(session-wire): say what the package is and how to install it
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.52.0
+  - @fungi.computer/cairn@0.1.3
+  - @fungi.computer/mule@0.7.0
+  - @fungi.computer/mycelium@0.6.40
+
 ## 0.1.0
 
 ### Minor Changes

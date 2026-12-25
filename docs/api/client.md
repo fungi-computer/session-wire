@@ -248,7 +248,7 @@ Execute an already-decoded command union.
 
 | Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `input`   | \| \{ `delivery`: `"steer"` \| `"followUp"`; `requestId`: `string`; `type`: `"prompt"`; `text`: `string`; `images?`: readonly `object`[]; \} \| \{ `type`: `"abort"`; \} \| \{ `commandId`: `string`; `onlyIfPending?`: `boolean`; `type`: `"cancel"`; \} \| \{ `commandId`: `string`; `type`: `"send_now"`; \} \| \{ `type`: `"branch"`; `entryId`: `string`; \} \| \{ `type`: `"fork"`; `entryId`: `string`; \} \| \{ `type`: `"operator"`; `requestId`: `string`; `author`: `"operator"` \| `"party"`; `text`: `string`; \} \| \{ `type`: `"compact"`; `requestId`: `string`; `instructions?`: `string`; \} \| \{ `type`: `"title"`; `title`: `string` \| `null`; \} |
+| `input`   | \| \{ `delivery`: `"steer"` \| `"followUp"`; `requestId`: `string`; `type`: `"prompt"`; `text`: `string`; `images?`: readonly `object`[]; \} \| \{ `type`: `"compact"`; `requestId`: `string`; `instructions?`: `string`; \} \| \{ `type`: `"abort"`; \} \| \{ `commandId`: `string`; `onlyIfPending?`: `boolean`; `type`: `"cancel"`; \} \| \{ `commandId`: `string`; `type`: `"send_now"`; \} \| \{ `type`: `"branch"`; `entryId`: `string`; \} \| \{ `type`: `"fork"`; `entryId`: `string`; \} \| \{ `type`: `"operator"`; `requestId`: `string`; `author`: `"operator"` \| `"party"`; `text`: `string`; \} \| \{ `type`: `"title"`; `title`: `string` \| `null`; \} |
 
 ##### Returns
 
@@ -1017,6 +1017,29 @@ Bytes a message takes in its chat entry, escapes and image fields included.
 | --------- | ---------------------------------------------------------------------- | ------------- |
 | `text`    | `string`                                                               | `undefined`   |
 | `images`  | readonly `Readonly`\<\{ `mimeType`: `string`; `data`: `string`; \}\>[] | `[]`          |
+
+#### Returns
+
+`number`
+
+---
+
+### promptImageCharacters()
+
+```ts
+function promptImageCharacters(text, count): number;
+```
+
+Base64 characters for each of `count` images, for every sender that shrinks
+them: the images of one message share what the text leaves. Under 4 there is no
+room for any image.
+
+#### Parameters
+
+| Parameter | Type     |
+| --------- | -------- |
+| `text`    | `string` |
+| `count`   | `number` |
 
 #### Returns
 

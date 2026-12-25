@@ -1,10 +1,16 @@
 # Session wire
 
-Engine-neutral Session contracts, maintained decoders, HTTP/SSE routes and a
-remote client. Engines own persistence and execution; this package owns the
+Session Wire is the contract between an AI agent's saved conversations
+(Sessions) and the apps that show them. It gives client authors a remote client,
+and host authors the HTTP and live-event routes to serve. It works with any
+agent engine. Engines own persistence and execution; this package owns the
 contract clients use to address them.
 
 ## Quickstart
+
+```sh
+npm install @fungi.computer/session-wire
+```
 
 Point the client at a host that already serves the Session HTTP contract.
 
@@ -67,10 +73,9 @@ client application.
 
 Messages use Pi's provider-native `Message` types directly. Application display
 payloads remain separate from model-facing tool results. The wire decoders
-preserve provider metadata and the existing failure representation. The wire’s
-message union retains Botanical’s optional `modelFailure` and `providerError`
-fields on assistant messages, so extracting the transport does not erase the
-cause shown for a failed turn.
+preserve provider metadata and the existing failure representation. Assistant
+messages can carry the optional `modelFailure` and `providerError` fields, so a
+client can show why a turn failed.
 
 Compaction token counts can be unknown: `tokensBefore` and `tokensAfter` are
 nullable. A consumer must not turn an unknown count into zero. System messages
@@ -82,6 +87,3 @@ The root exports the client-facing contract and remote client. `/http` serves
 that contract. `/effect` and `/effect-client` supply the Effect interface and
 its Promise adapter. Shared schema modules let an engine use the same grammar
 for durable entries and transport without importing another engine's storage.
-
-This extraction does not select or publish an alternative engine. Package
-publication remains part of the separately authorized release process.

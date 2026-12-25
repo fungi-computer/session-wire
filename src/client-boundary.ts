@@ -3,8 +3,10 @@ import {
   maximumPromptImageCharacters,
   promptBytes,
 } from "./prompt-bytes.js";
+import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import { imageSize } from "image-size";
 
 import { ShiitakeError } from "./errors.js";
 
@@ -247,23 +249,94 @@ export const decodeClientSessionCreationRequest = Schema.decodeUnknownResult(
   SessionCreationRequestSchema,
   closed,
 );
-/** The accepted-command door's one decoder for queued Session work. */
-export const decodeClientAcceptedCommand = Schema.decodeUnknownResult(
+const decodeStatedAccepted = Schema.decodeUnknownResult(
   AcceptedCommandSchema,
   closed,
 );
+/**
+ * The accepted-command door's one decoder for queued Session work. An
+ * in-process client, such as a hosted editor, is admitted only here.
+ */
+export function decodeClientAcceptedCommand(
+  ...stated: Parameters<typeof decodeStatedAccepted>
+) {
+  return Result.map(decodeStatedAccepted(...stated), withReadablePictures);
+}
 /** Decode one owner-issued identity (command, extension or cursor). */
 export const decodeClientIdentity = Schema.decodeUnknownResult(boundedId);
-/** Decode one closed command before engine admission. */
-export const decodeClientSessionCommand = Schema.decodeUnknownResult(
+const pictureTypes: ReadonlyMap<string, string> = new Map([
+  ["png", "image/png"],
+  ["jpg", "image/jpeg"],
+  ["gif", "image/gif"],
+  ["webp", "image/webp"],
+]);
+/** What the bytes themselves are; nothing when no picture can be read there. */
+const pictureType = Option.liftThrowable((data: string): string => {
+  // Filled in place: `Uint8Array.from` would first list every byte.
+  const raw = atob(data);
+  const bytes = new Uint8Array(raw.length);
+  for (let at = 0; at < raw.length; at += 1) bytes[at] = raw.charCodeAt(at);
+  const { type, width, height } = imageSize(bytes);
+  const found = pictureTypes.get(type ?? "");
+  if (found === undefined || !(width > 0 && height > 0))
+    throw new Error("Not a supported picture");
+  return found;
+});
+/** Stands where an unreadable picture was, in the words the chat shows. */
+const unreadPictureLine =
+  "(Picture not shown: the data is not a PNG, JPEG, GIF or WebP image.)";
+
+/**
+ * A provider refuses a request holding a mislabelled or unreadable picture,
+ * and a saved chat would send it again every time. So a picture is admitted
+ * under the type its bytes are, and one that cannot be read leaves only a line.
+ */
+function withReadablePictures<Command extends SessionCommand>(
+  command: Command,
+) {
+  return command.type === "prompt" ? readablePrompt(command) : command;
+}
+type PromptSessionCommand = Extract<SessionCommand, { type: "prompt" }>;
+function readablePrompt(command: PromptSessionCommand): PromptSessionCommand {
+  if (command.images === undefined) return command;
+  const images = command.images.flatMap((image) =>
+    Option.match(pictureType(image.data), {
+      onNone: () => [],
+      onSome: (mimeType) => [{ ...image, mimeType }],
+    }),
+  );
+  const { images: sent, ...rest } = command;
+  const readable = images.length === 0 ? rest : { ...rest, images };
+  if (images.length === sent.length) return readable;
+  const text = [command.text, unreadPictureLine].filter(Boolean).join("\n");
+  // A message already at the text bound keeps its own words.
+  return encoder.encode(text).byteLength > 256 * 1024
+    ? readable
+    : { ...readable, text };
+}
+
+const decodeStatedCommand = Schema.decodeUnknownResult(
   SessionCommandSchema,
   closed,
 );
-/** Decode the HTTP command envelope. */
-export const decodeClientSessionCommandRequest = Schema.decodeUnknownResult(
+/** Decode one closed command before engine admission. */
+export function decodeClientSessionCommand(
+  ...stated: Parameters<typeof decodeStatedCommand>
+) {
+  return Result.map(decodeStatedCommand(...stated), withReadablePictures);
+}
+const decodeStatedCommandRequest = Schema.decodeUnknownResult(
   SessionCommandRequestSchema,
   closed,
 );
+/** Decode the HTTP command envelope. */
+export function decodeClientSessionCommandRequest(
+  ...stated: Parameters<typeof decodeStatedCommandRequest>
+) {
+  return Result.map(decodeStatedCommandRequest(...stated), ({ command }) => ({
+    command: withReadablePictures(command),
+  }));
+}
 const decodeReadOptionsValue = Schema.decodeUnknownResult(
   Schema.Union([ReadOptionsSchema, Schema.Undefined]),
   closed,

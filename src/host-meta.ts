@@ -64,6 +64,12 @@ export type HostMetaOptions = Readonly<{
    * Unbound in-process owners retain operational cancellation authority.
    */
   identityPath?: string | readonly string[];
+  /**
+   * Name whoever's words this metadata brings into a Session, or null when the
+   * host worded them itself. Each Session keeps the names; without this it
+   * keeps none.
+   */
+  writer?: (meta: Json | undefined) => string | null;
 }>;
 
 const decodeStoredMeta = Schema.decodeUnknownResult(HostMetaSchema);

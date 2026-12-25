@@ -260,7 +260,7 @@ function remoteEvents(
       orElse: () =>
         Stream.fail(
           unavailable(
-            "Session feed is connected but silent; the service may be busy",
+            "Connected, but nothing is arriving. Fungi may be busy; wait a moment",
           ),
         ),
     }),

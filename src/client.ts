@@ -79,6 +79,7 @@ export {
   maximumPromptBytes,
   maximumPromptImageCharacters,
   promptBytes,
+  promptImageCharacters,
 } from "./prompt-bytes.js";
 export type {
   AbortCommand,
