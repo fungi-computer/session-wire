@@ -55,6 +55,7 @@ const SessionMessageSchema = Schema.Struct({
   sequence: Schema.Int.check(Schema.isGreaterThan(0)),
   commandId: Schema.NullOr(Schema.String),
   value: StoredPiMessageSchema,
+  continues: Schema.optionalKey(Schema.Literal(true)),
 }) satisfies Schema.Codec<SessionMessage>;
 const SessionCompactionTriggerSchema = Schema.Literals([
   "manual",
@@ -91,6 +92,9 @@ const SessionActivitySchema = Schema.Struct({
       delayMs: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
       errorMessage: Schema.String,
       scheduledAt: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+      longestWaitMs: Schema.optionalKey(
+        Schema.Int.check(Schema.isGreaterThan(0)),
+      ),
     }),
   ),
   activeTool: Schema.NullOr(Schema.String),

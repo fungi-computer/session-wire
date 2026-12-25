@@ -177,16 +177,14 @@ Accept a prompt or a compaction request as queued Session work.
 (input): Promise<CancelResult>;
 ```
 
-Cancel one accepted command, or report that it is too late.
+Cancel one accepted command, or have a waiting one read now; either can be too
+late.
 
 ##### Parameters
 
-| Parameter              | Type                                                                          |
-| ---------------------- | ----------------------------------------------------------------------------- |
-| `input`                | \{ `commandId`: `string`; `onlyIfPending?`: `boolean`; `type`: `"cancel"`; \} |
-| `input.commandId`      | `string`                                                                      |
-| `input.onlyIfPending?` | `boolean`                                                                     |
-| `input.type`           | `"cancel"`                                                                    |
+| Parameter | Type                                                                                                                                   |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`   | \| \{ `commandId`: `string`; `onlyIfPending?`: `boolean`; `type`: `"cancel"`; \} \| \{ `commandId`: `string`; `type`: `"send_now"`; \} |
 
 ##### Returns
 
@@ -248,9 +246,9 @@ Execute an already-decoded command union.
 
 ##### Parameters
 
-| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `input`   | \| \{ `delivery`: `"steer"` \| `"followUp"`; `requestId`: `string`; `type`: `"prompt"`; `text`: `string`; `images?`: readonly `object`[]; \} \| \{ `type`: `"abort"`; \} \| \{ `commandId`: `string`; `onlyIfPending?`: `boolean`; `type`: `"cancel"`; \} \| \{ `type`: `"branch"`; `entryId`: `string`; \} \| \{ `type`: `"fork"`; `entryId`: `string`; \} \| \{ `type`: `"operator"`; `requestId`: `string`; `author`: `"operator"` \| `"party"`; `text`: `string`; \} \| \{ `type`: `"compact"`; `requestId`: `string`; `instructions?`: `string`; \} \| \{ `type`: `"title"`; `title`: `string` \| `null`; \} |
+| Parameter | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`   | \| \{ `delivery`: `"steer"` \| `"followUp"`; `requestId`: `string`; `type`: `"prompt"`; `text`: `string`; `images?`: readonly `object`[]; \} \| \{ `type`: `"abort"`; \} \| \{ `commandId`: `string`; `onlyIfPending?`: `boolean`; `type`: `"cancel"`; \} \| \{ `commandId`: `string`; `type`: `"send_now"`; \} \| \{ `type`: `"branch"`; `entryId`: `string`; \} \| \{ `type`: `"fork"`; `entryId`: `string`; \} \| \{ `type`: `"operator"`; `requestId`: `string`; `author`: `"operator"` \| `"party"`; `text`: `string`; \} \| \{ `type`: `"compact"`; `requestId`: `string`; `instructions?`: `string`; \} \| \{ `type`: `"title"`; `title`: `string` \| `null`; \} |
 
 ##### Returns
 
@@ -321,6 +319,7 @@ type SessionMessage = Readonly<{
   sequence: number;
   commandId: string | null;
   value: ModelMessage;
+  continues?: true;
 }>;
 ```
 
@@ -409,6 +408,7 @@ type SessionActivity = Readonly<{
     delayMs: number;
     errorMessage: string;
     scheduledAt: number;
+    longestWaitMs?: number;
   }> | null;
   activeTool: string | null;
   lastModelChoiceSequence: number | null;
@@ -934,6 +934,19 @@ Decode the engine's serialized capability response.
 
 ---
 
+### heldCreditReason
+
+```ts
+const heldCreditReason: "Waiting for credit that an earlier call still holds. Your message is kept and goes on by itself." =
+  "Waiting for credit that an earlier call still holds. Your message is kept and goes on by itself.";
+```
+
+The retry reason, and the stored text of the refused reply, while a run waits
+for credit its own earlier call still holds. A client that knows it shows a
+wait, not a failure.
+
+---
+
 ### maximumPromptImageCharacters
 
 ```ts
@@ -1221,6 +1234,12 @@ Re-exports [CompactCommand](client-boundary.md#compactcommand)
 ### CancelCommand
 
 Re-exports [CancelCommand](client-boundary.md#cancelcommand)
+
+---
+
+### SendNowCommand
+
+Re-exports [SendNowCommand](client-boundary.md#sendnowcommand)
 
 ---
 

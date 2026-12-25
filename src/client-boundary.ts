@@ -115,6 +115,15 @@ export const CancelCommandSchema = Schema.Struct({
   type: Schema.Literal("cancel"),
 });
 /**
+ * Have the Agent read one waiting message right away. The person's own older
+ * waiting messages go with it, so their order stays; a running call is not
+ * stopped but goes on in the background.
+ */
+const SendNowCommandSchema = Schema.Struct({
+  commandId: boundedId,
+  type: Schema.Literal("send_now"),
+});
+/**
  * One human-to-human line recorded into an idle Session outside any run, for
  * example during a live takeover: `operator` is a person answering for the
  * Agent, `party` is the other side's message while the Agent is held. It is
@@ -185,6 +194,7 @@ export const SessionCommandSchema = Schema.Union([
   PromptCommandSchema,
   AbortCommandSchema,
   CancelCommandSchema,
+  SendNowCommandSchema,
   BranchCommandSchema,
   ForkCommandSchema,
   OperatorCommandSchema,
@@ -291,6 +301,12 @@ export type AbortCommand = Schema.Schema.Type<typeof AbortCommandSchema>;
 
 /** Public command that cancels exactly one accepted request. */
 export type CancelCommand = Schema.Schema.Type<typeof CancelCommandSchema>;
+
+/** Public command that has the Agent read one waiting message right away. */
+export type SendNowCommand = Extract<
+  SessionCommand,
+  Readonly<{ type: "send_now" }>
+>;
 
 /** Public command that selects one complete entry as the active lineage leaf. */
 export type BranchCommand = Extract<

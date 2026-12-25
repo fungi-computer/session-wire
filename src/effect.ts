@@ -12,6 +12,7 @@ import type {
   OperatorCommand,
   TitleCommand,
   CancelCommand,
+  SendNowCommand,
   CancelResult,
   ForkCommand,
   ForkedSession,
@@ -44,7 +45,9 @@ export type SessionEffectCommandHandler = {
     input: PromptCommand | CompactCommand,
   ): Effect.Effect<Accepted, ShiitakeError>;
   /** Cancel one accepted command, or report that it is too late. */
-  (input: CancelCommand): Effect.Effect<CancelResult, ShiitakeError>;
+  (
+    input: CancelCommand | SendNowCommand,
+  ): Effect.Effect<CancelResult, ShiitakeError>;
   /** Abort the active run, select a lineage leaf, or record an operator line. */
   (
     input: AbortCommand | BranchCommand | OperatorCommand | TitleCommand,

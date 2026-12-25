@@ -15,6 +15,7 @@ import type {
   OperatorCommand,
   TitleCommand,
   CancelCommand,
+  SendNowCommand,
   CancelResult,
   ForkCommand,
   ForkedSession,
@@ -61,7 +62,9 @@ function observationAsyncIterable<A>(
 
 function sessionFacade(address: string, session: SessionEffect): Session {
   function command(input: PromptCommand | CompactCommand): Promise<Accepted>;
-  function command(input: CancelCommand): Promise<CancelResult>;
+  function command(
+    input: CancelCommand | SendNowCommand,
+  ): Promise<CancelResult>;
   function command(
     input: AbortCommand | BranchCommand | OperatorCommand | TitleCommand,
   ): Promise<undefined>;

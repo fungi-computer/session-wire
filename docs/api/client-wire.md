@@ -48,6 +48,7 @@ const SessionSnapshotSchema: Struct<{
      sequence: Int;
      commandId: NullOr<String>;
      value: Codec<ModelMessage, ModelMessage, never, never>;
+     continues: optionalKey<Literal<true>>;
   }>>;
   terminals: $Array<Struct<{
      commandId: String;
@@ -122,6 +123,7 @@ const SessionSnapshotSchema: Struct<{
         delayMs: Int;
         errorMessage: String;
         scheduledAt: Int;
+        longestWaitMs: optionalKey<Int>;
      }>>;
      activeTool: NullOr<String>;
      lastModelChoiceSequence: NullOr<Int>;

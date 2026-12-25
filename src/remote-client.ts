@@ -40,6 +40,7 @@ import type {
   OperatorCommand,
   TitleCommand,
   CancelCommand,
+  SendNowCommand,
   CancelResult,
   ForkCommand,
   ForkedSession,
@@ -470,7 +471,7 @@ function makeRemoteEffectAgent(
       input: PromptCommand | CompactCommand,
     ): Effect.Effect<Accepted, ShiitakeError>;
     function command(
-      input: CancelCommand,
+      input: CancelCommand | SendNowCommand,
     ): Effect.Effect<CancelResult, ShiitakeError>;
     function command(
       input: AbortCommand | BranchCommand | OperatorCommand | TitleCommand,
@@ -502,7 +503,7 @@ function makeRemoteEffectAgent(
               }),
             input.type === "prompt" || input.type === "compact"
               ? parseAccepted
-              : input.type === "cancel"
+              : input.type === "cancel" || input.type === "send_now"
                 ? parseCancelResult
                 : input.type === "fork"
                   ? parseForkedSession

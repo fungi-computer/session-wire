@@ -1,5 +1,25 @@
 # @fungi.computer/session-wire
 
+## 0.1.0
+
+### Minor Changes
+
+- Changes since 0.0.86:
+
+  - fix(tui): keep the command list still while a person types
+  - fix(shiitake): keep a wait for credit apart from a failed model attempt
+  - feat(shiitake): wait for the credit a cut answer still holds
+  - feat(agents): send a waiting message now
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.51.0
+  - @fungi.computer/mule@0.6.0
+  - @fungi.computer/mycelium@0.6.39
+
 ## 0.0.86
 
 ### Patch Changes

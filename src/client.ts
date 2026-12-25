@@ -35,6 +35,7 @@ import type {
   OperatorCommand,
   TitleCommand,
   CancelCommand,
+  SendNowCommand,
   ForkCommand,
   PromptCommand,
   PromptDelivery,
@@ -84,6 +85,7 @@ export type {
   BranchCommand,
   CompactCommand,
   CancelCommand,
+  SendNowCommand,
   ForkCommand,
   OperatorCommand,
   PromptCommand,
@@ -152,8 +154,8 @@ export type ForkedSession = Readonly<{
 export type SessionCommandHandler = {
   /** Accept a prompt or a compaction request as queued Session work. */
   (input: PromptCommand | CompactCommand): Promise<Accepted>;
-  /** Cancel one accepted command, or report that it is too late. */
-  (input: CancelCommand): Promise<CancelResult>;
+  /** Cancel one accepted command, or have a waiting one read now; either can be too late. */
+  (input: CancelCommand | SendNowCommand): Promise<CancelResult>;
   /** Abort the active run, select a lineage leaf, record an operator line, or set the title. */
   (
     input: AbortCommand | BranchCommand | OperatorCommand | TitleCommand,
@@ -211,6 +213,11 @@ export type SessionMessage = Readonly<{
   commandId: string | null;
   /** Model content; provider replay metadata remains unchanged. */
   value: ModelMessage;
+  /**
+   * Set on a tool result that only says its call goes on in the background. A
+   * later message with the same `toolCallId` carries what it came to.
+   */
+  continues?: true;
 }>;
 
 /** Minimal constructor seam for runtimes without a global EventSource. */
@@ -247,6 +254,14 @@ export type AgentRunningWork = Readonly<{
 }>;
 
 /**
+ * The retry reason, and the stored text of the refused reply, while a run waits
+ * for credit its own earlier call still holds. A client that knows it shows a
+ * wait, not a failure.
+ */
+export const heldCreditReason =
+  "Waiting for credit that an earlier call still holds. Your message is kept and goes on by itself.";
+
+/**
  * Raw facts about what a Session is doing now. Shiitake publishes facts only;
  * a client decides what they mean (see Parakeet's `sessionViewState`).
  */
@@ -279,6 +294,8 @@ export type SessionActivity = Readonly<{
     errorMessage: string;
     /** When the retry was scheduled, in milliseconds since the epoch. */
     scheduledAt: number;
+    /** The longest a wait for held credit can take; absent for any other retry. */
+    longestWaitMs?: number;
   }> | null;
   /** Tool with an intent but no outcome yet for the running work, else null. */
   activeTool: string | null;

@@ -74,6 +74,21 @@ Public command that cancels exactly one accepted request.
 
 ---
 
+### SendNowCommand
+
+```ts
+type SendNowCommand = Extract<
+  SessionCommand,
+  Readonly<{
+    type: "send_now";
+  }>
+>;
+```
+
+Public command that has the Agent read one waiting message right away.
+
+---
+
 ### BranchCommand
 
 ```ts
@@ -401,6 +416,10 @@ const SessionCommandSchema: Union<
       type: Literal<"cancel">;
     }>,
     Struct<{
+      commandId: String;
+      type: Literal<"send_now">;
+    }>,
+    Struct<{
       type: Literal<"branch">;
       entryId: String;
     }>,
@@ -559,6 +578,10 @@ const decodeClientSessionCommand: (
       type: "cancel";
     }
   | {
+      commandId: string;
+      type: "send_now";
+    }
+  | {
       type: "branch";
       entryId: string;
     }
@@ -599,11 +622,12 @@ Decode one closed command before engine admission.
 `Result`\< \| \{ `delivery`: `"steer"` \| `"followUp"`; `requestId`: `string`;
 `type`: `"prompt"`; `text`: `string`; `images?`: readonly `object`[]; \} \| \{
 `type`: `"abort"`; \} \| \{ `commandId`: `string`; `onlyIfPending?`: `boolean`;
-`type`: `"cancel"`; \} \| \{ `type`: `"branch"`; `entryId`: `string`; \} \| \{
-`type`: `"fork"`; `entryId`: `string`; \} \| \{ `type`: `"operator"`;
-`requestId`: `string`; `author`: `"operator"` \| `"party"`; `text`: `string`; \}
-\| \{ `type`: `"compact"`; `requestId`: `string`; `instructions?`: `string`; \}
-\| \{ `type`: `"title"`; `title`: `string` \| `null`; \}, `SchemaError`\>
+`type`: `"cancel"`; \} \| \{ `commandId`: `string`; `type`: `"send_now"`; \} \|
+\{ `type`: `"branch"`; `entryId`: `string`; \} \| \{ `type`: `"fork"`;
+`entryId`: `string`; \} \| \{ `type`: `"operator"`; `requestId`: `string`;
+`author`: `"operator"` \| `"party"`; `text`: `string`; \} \| \{ `type`:
+`"compact"`; `requestId`: `string`; `instructions?`: `string`; \} \| \{ `type`:
+`"title"`; `title`: `string` \| `null`; \}, `SchemaError`\>
 
 ---
 
@@ -630,6 +654,10 @@ const decodeClientSessionCommandRequest: (
           commandId: string;
           onlyIfPending?: boolean;
           type: "cancel";
+        }
+      | {
+          commandId: string;
+          type: "send_now";
         }
       | {
           type: "branch";
@@ -673,12 +701,12 @@ Decode the HTTP command envelope.
 `Result`\<\{ `command`: \| \{ `delivery`: `"steer"` \| `"followUp"`;
 `requestId`: `string`; `type`: `"prompt"`; `text`: `string`; `images?`: readonly
 `object`[]; \} \| \{ `type`: `"abort"`; \} \| \{ `commandId`: `string`;
-`onlyIfPending?`: `boolean`; `type`: `"cancel"`; \} \| \{ `type`: `"branch"`;
-`entryId`: `string`; \} \| \{ `type`: `"fork"`; `entryId`: `string`; \} \| \{
-`type`: `"operator"`; `requestId`: `string`; `author`: `"operator"` \|
-`"party"`; `text`: `string`; \} \| \{ `type`: `"compact"`; `requestId`:
-`string`; `instructions?`: `string`; \} \| \{ `type`: `"title"`; `title`:
-`string` \| `null`; \}; \}, `SchemaError`\>
+`onlyIfPending?`: `boolean`; `type`: `"cancel"`; \} \| \{ `commandId`: `string`;
+`type`: `"send_now"`; \} \| \{ `type`: `"branch"`; `entryId`: `string`; \} \| \{
+`type`: `"fork"`; `entryId`: `string`; \} \| \{ `type`: `"operator"`;
+`requestId`: `string`; `author`: `"operator"` \| `"party"`; `text`: `string`; \}
+\| \{ `type`: `"compact"`; `requestId`: `string`; `instructions?`: `string`; \}
+\| \{ `type`: `"title"`; `title`: `string` \| `null`; \}; \}, `SchemaError`\>
 
 ---
 
