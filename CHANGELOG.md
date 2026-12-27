@@ -1,5 +1,19 @@
 # @fungi.computer/session-wire
 
+## 0.2.0
+
+### Minor Changes
+
+- Changes since 0.1.5:
+
+  - feat(shiitake): let a host open a conversation as the Agent
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/agar@0.55.0
+  - @fungi.computer/mycelium@0.6.41
+
 ## 0.1.5
 
 ### Patch Changes

@@ -70,6 +70,13 @@ export type HostMetaOptions = Readonly<{
    * keeps none.
    */
   writer?: (meta: Json | undefined) => string | null;
+  /**
+   * Whether an operator line with this metadata is the Agent speaking for
+   * itself, such as a greeting the host wrote in its name. The model then reads
+   * it as its own earlier turn; without this every operator line is another
+   * person's.
+   */
+  agentLine?: (meta: Json | undefined) => boolean;
 }>;
 
 const decodeStoredMeta = Schema.decodeUnknownResult(HostMetaSchema);
