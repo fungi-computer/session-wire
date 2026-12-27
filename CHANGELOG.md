@@ -1,5 +1,12 @@
 # @fungi.computer/session-wire
 
+## 0.2.2
+
+### Patch Changes
+
+- Updated dependencies
+  - @fungi.computer/agar@0.57.0
+
 ## 0.2.1
 
 ### Patch Changes
