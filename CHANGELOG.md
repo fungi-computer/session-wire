@@ -1,5 +1,17 @@
 # @fungi.computer/session-wire
 
+## 0.2.10
+
+### Patch Changes
+
+- Changes since 0.2.9:
+
+  - fix(grove): take the unsaved question back once storage answers
+  - fix(hub): wait out the whole move, and say it once
+
+- Updated dependencies
+  - @fungi.computer/agar@0.59.4
+
 ## 0.2.9
 
 ### Patch Changes

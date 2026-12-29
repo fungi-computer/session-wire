@@ -44,6 +44,7 @@ import type {
 
 export {
   createSessionClient,
+  isSelectionRefusal,
   type SessionClientOptions,
 } from "./remote-client.js";
 

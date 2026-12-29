@@ -1097,6 +1097,12 @@ Re-exports [createSessionClient](remote-client.md#createsessionclient)
 
 ---
 
+### isSelectionRefusal
+
+Re-exports [isSelectionRefusal](remote-client.md#isselectionrefusal)
+
+---
+
 ### SessionClientOptions
 
 Re-exports [SessionClientOptions](remote-client.md#sessionclientoptions)

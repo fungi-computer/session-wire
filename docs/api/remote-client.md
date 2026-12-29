@@ -24,6 +24,27 @@ Network location of one remotely hosted Session agent.
 
 ## Functions
 
+### isSelectionRefusal()
+
+```ts
+function isSelectionRefusal(cause): boolean;
+```
+
+Whether the host turned the request away at its door because the page is behind
+its Team. Nothing reached the Session, and the host replaces the page.
+
+#### Parameters
+
+| Parameter | Type      |
+| --------- | --------- |
+| `cause`   | `unknown` |
+
+#### Returns
+
+`boolean`
+
+---
+
 ### createSessionClient()
 
 ```ts

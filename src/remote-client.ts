@@ -78,6 +78,24 @@ function unavailable(message = "Remote Session operation is unavailable") {
   return new ShiitakeError("runtime", "unavailable", message);
 }
 
+/** What a host answers a page that is behind its Team, at any of its doors. */
+const decodeSelectionRefusal = Schema.decodeUnknownOption(
+  Schema.fromJsonString(
+    Schema.Struct({ reason: Schema.Literal("selection_changed") }),
+  ),
+);
+const refusedSelection = Symbol("selection refused");
+
+/**
+ * Whether the host turned the request away at its door because the page is
+ * behind its Team. Nothing reached the Session, and the host replaces the page.
+ */
+export function isSelectionRefusal(cause: unknown): boolean {
+  return (
+    cause instanceof ShiitakeError && cause.underlying === refusedSelection
+  );
+}
+
 function invalid(message: string) {
   return new ShiitakeError("runtime", "invalid", message);
 }
@@ -367,9 +385,13 @@ function openRemoteWatch(
 }
 
 function parseResponse<A>(
-  send: (
-    signal: AbortSignal,
-  ) => Promise<Readonly<{ ok: boolean; text: () => Promise<string> }>>,
+  send: (signal: AbortSignal) => Promise<
+    Readonly<{
+      ok: boolean;
+      status?: number;
+      text: () => Promise<string>;
+    }>
+  >,
   parse: (body: string) => A,
   description: string,
 ): Effect.Effect<A, ShiitakeError> {
@@ -388,10 +410,30 @@ function parseResponse<A>(
       ),
   }).pipe(
     Effect.flatMap(({ response, body }) => {
+      if (!response.ok && Option.isSome(decodeSelectionRefusal(body)))
+        return Effect.fail(
+          new ShiitakeError(
+            "runtime",
+            "unavailable",
+            "Fungi was updated",
+            undefined,
+            refusedSelection,
+          ),
+        );
       if (!response.ok)
         return Effect.try({
           try: () => parseShiitakeError(body),
-          catch: () => invalid(`${description} error response is invalid`),
+          // A 503 with no words of its own is a server that is restarting.
+          catch: () =>
+            response.status === 503
+              ? new ShiitakeError(
+                  "runtime",
+                  "unavailable",
+                  description === "Command"
+                    ? "Fungi's server was restarting. Your message is kept, so send it again"
+                    : "Fungi's server was restarting. Try again",
+                )
+              : invalid(`${description} error response is invalid`),
         }).pipe(Effect.flatMap(Effect.fail));
       return Effect.try({
         try: () => parse(body),
@@ -416,9 +458,13 @@ function makeRemoteEffectAgent(
   );
 
   const request = <A>(
-    send: (
-      signal: AbortSignal,
-    ) => Promise<Readonly<{ ok: boolean; text: () => Promise<string> }>>,
+    send: (signal: AbortSignal) => Promise<
+      Readonly<{
+        ok: boolean;
+        status?: number;
+        text: () => Promise<string>;
+      }>
+    >,
     parse: (body: string) => A,
     description: string,
   ): Effect.Effect<A, ShiitakeError> =>
