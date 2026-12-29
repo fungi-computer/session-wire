@@ -270,8 +270,10 @@ const pictureTypes: ReadonlyMap<string, string> = new Map([
   ["gif", "image/gif"],
   ["webp", "image/webp"],
 ]);
+/** The widest or tallest picture a model provider takes. */
+const maximumPictureSide = 8000;
 /** What the bytes themselves are; nothing when no picture can be read there. */
-const pictureType = Option.liftThrowable((data: string): string => {
+const readPicture = Option.liftThrowable((data: string) => {
   // Filled in place: `Uint8Array.from` would first list every byte.
   const raw = atob(data);
   const bytes = new Uint8Array(raw.length);
@@ -280,11 +282,15 @@ const pictureType = Option.liftThrowable((data: string): string => {
   const found = pictureTypes.get(type ?? "");
   if (found === undefined || !(width > 0 && height > 0))
     throw new Error("Not a supported picture");
-  return found;
+  return {
+    mimeType: found,
+    fits: width <= maximumPictureSide && height <= maximumPictureSide,
+  };
 });
 /** Stands where an unreadable picture was, in the words the chat shows. */
 const unreadPictureLine =
   "(Picture not shown: the data is not a PNG, JPEG, GIF or WebP image.)";
+const widePictureLine = `(Picture not shown: it is larger than ${maximumPictureSide.toLocaleString("en-US")} pixels on a side.)`;
 
 /**
  * A provider refuses a request holding a mislabelled or unreadable picture,
@@ -299,16 +305,24 @@ function withReadablePictures<Command extends SessionCommand>(
 type PromptSessionCommand = Extract<SessionCommand, { type: "prompt" }>;
 function readablePrompt(command: PromptSessionCommand): PromptSessionCommand {
   if (command.images === undefined) return command;
+  const lines = new Set<string>();
   const images = command.images.flatMap((image) =>
-    Option.match(pictureType(image.data), {
-      onNone: () => [],
-      onSome: (mimeType) => [{ ...image, mimeType }],
+    Option.match(readPicture(image.data), {
+      onNone: () => {
+        lines.add(unreadPictureLine);
+        return [];
+      },
+      onSome: ({ mimeType, fits }) => {
+        if (fits) return [{ ...image, mimeType }];
+        lines.add(widePictureLine);
+        return [];
+      },
     }),
   );
   const { images: sent, ...rest } = command;
   const readable = images.length === 0 ? rest : { ...rest, images };
   if (images.length === sent.length) return readable;
-  const text = [command.text, unreadPictureLine].filter(Boolean).join("\n");
+  const text = [command.text, ...lines].filter(Boolean).join("\n");
   // A message already at the text bound keeps its own words.
   return encoder.encode(text).byteLength > 256 * 1024
     ? readable

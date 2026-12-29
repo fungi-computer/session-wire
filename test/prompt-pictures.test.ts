@@ -5,6 +5,7 @@ import {
   decodeClientSessionCommand,
   decodeClientSessionCommandRequest,
 } from "../src/client-boundary.js";
+import { createSessionHttpRoutes } from "../src/http-routes.js";
 
 const png =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
@@ -86,6 +87,73 @@ describe("pictures admitted with a prompt", () => {
       delivery: "followUp",
       requestId: "r",
       text: line,
+    });
+  });
+});
+
+/** A PNG header that states these pixels; the decoder reads no further. */
+function pngHeader(width: number, height: number) {
+  const bytes = Uint8Array.from(atob(png), (at) => at.charCodeAt(0));
+  const header = new DataView(bytes.buffer);
+  header.setUint32(16, width);
+  header.setUint32(20, height);
+  return btoa(String.fromCharCode(...bytes));
+}
+
+describe("picture and message bounds", () => {
+  it("leave a line in place of a picture past 8,000 pixels on a side", () => {
+    const admitted = Result.getOrThrow(
+      decodeClientSessionCommand(
+        prompt([
+          { data: pngHeader(30_000, 30_000), mimeType: "image/png" },
+          { data: pngHeader(8000, 8000), mimeType: "image/png" },
+        ]),
+      ),
+    );
+    expect(admitted).toEqual({
+      ...prompt([{ data: pngHeader(8000, 8000), mimeType: "image/png" }]),
+      text: "look\n(Picture not shown: it is larger than 8,000 pixels on a side.)",
+    });
+  });
+
+  const refusal = async (images: readonly string[]) => {
+    const unreached = () => {
+      throw new Error("An over-size message reaches no Session");
+    };
+    const routes = createSessionHttpRoutes(
+      unreached,
+      unreached,
+      unreached,
+      unreached,
+      unreached,
+      unreached,
+    );
+    const response = await routes.request("/sessions/s/command", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        command: prompt(
+          images.map((data) => ({ data, mimeType: "image/png" })),
+        ),
+      }),
+    });
+    expect(response.status).toBe(400);
+    const answer: unknown = await response.json();
+    return answer;
+  };
+
+  it("say the size and the limit of an over-size message", async () => {
+    const half = "A".repeat(900 * 1024);
+    expect(await refusal([half, half])).toMatchObject({
+      message:
+        "This message with its pictures is 1,801 KB. The most one message can be is 1,660 KB.",
+    });
+  });
+
+  it("say the size and the limit of an over-size picture", async () => {
+    expect(await refusal(["A".repeat(1024 * 1024 + 4)])).toMatchObject({
+      message:
+        "A picture in this message is 1,025 KB encoded. The most one picture can be is 1,024 KB.",
     });
   });
 });

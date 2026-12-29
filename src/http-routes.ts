@@ -1,3 +1,4 @@
+import { decodeSizedPrompt, promptSizeMessage } from "./prompt-bytes.js";
 import type { SessionCapabilities } from "./capabilities.js";
 import { reportCatchFailure } from "./failure.js";
 import { parseModelPreference } from "./model-preference.js";
@@ -409,7 +410,12 @@ export function createSessionHttpRoutes(
         const decoded = decodeClientSessionCommandRequest(value);
         if (decoded._tag === "Failure")
           return context.json(
-            toShiitakeErrorWire(invalidRequest("Command is invalid")),
+            toShiitakeErrorWire(
+              invalidRequest(
+                promptSizeMessage(decodeSizedPrompt(value)) ??
+                  "Command is invalid",
+              ),
+            ),
             400,
           );
         return decoded.success;
