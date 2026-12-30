@@ -24,7 +24,8 @@
     "src/failure.ts",
     "src/extension-client.ts",
     "src/extension-contract.ts",
-    "src/remote-client.ts"
+    "src/remote-client.ts",
+    "src/uploads.ts"
   ],
   "tsconfig": "tsconfig.build.json",
   "out": "docs/api",

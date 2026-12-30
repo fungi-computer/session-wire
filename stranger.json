@@ -54,6 +54,8 @@
     "package/dist/session-liveness.js",
     "package/dist/settlement.d.ts",
     "package/dist/settlement.js",
+    "package/dist/uploads.d.ts",
+    "package/dist/uploads.js",
     "package/docs/api/README.md",
     "package/docs/api/client-boundary.md",
     "package/docs/api/client-visitor.md",
@@ -77,6 +79,7 @@
     "package/docs/api/session-attention.md",
     "package/docs/api/session-liveness.md",
     "package/docs/api/settlement.md",
+    "package/docs/api/uploads.md",
     "package/package.json"
   ],
   "localDependencies": ["../agar", "../cairn", "../mule", "../mycelium"],

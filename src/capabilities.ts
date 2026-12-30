@@ -7,6 +7,8 @@ export const SessionCapabilitiesSchema = Schema.Struct({
   title: Schema.Boolean,
   modelPreference: Schema.Boolean,
   extensions: Schema.Boolean,
+  /** Chat files can be saved on the Agent's Computer. Absent means they cannot. */
+  fileUploads: Schema.optionalKey(Schema.Boolean),
 });
 /** The capabilities this release knows of an Agent; a later one's are dropped. */
 export type SessionCapabilities = typeof SessionCapabilitiesSchema.Type;

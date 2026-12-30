@@ -1,4 +1,5 @@
 import type { SessionCapabilities } from "./capabilities.js";
+import type { SessionUpload } from "./uploads.js";
 export {
   SessionCapabilitiesSchema,
   parseSessionCapabilities,
@@ -670,6 +671,11 @@ export type Session = Readonly<{
   subscribe: (input: SubscribeOptions) => AsyncIterable<SessionFrame>;
   /** Open a race-safe baseline plus live changes resource. */
   watch: (input?: WatchOptions) => Promise<SessionWatch>;
+  /**
+   * Save chat files on the Agent's Computer: null when the host does not offer
+   * it. Only a remote client carries this member.
+   */
+  uploads?: () => Promise<SessionUpload | null>;
 }>;
 
 /**

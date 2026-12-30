@@ -1,4 +1,5 @@
 import { parseSessionCapabilities } from "./capabilities.js";
+import { remoteSessionUpload } from "./uploads.js";
 import { nanoid } from "@fungi.computer/cairn";
 import { parseModelPreferenceJson } from "./model-preference.js";
 import type { ModelPreference } from "./model-preference.js";
@@ -851,8 +852,23 @@ function makeRemoteEffectAgent(
 export function createSessionClient(
   options: SessionClientOptions,
 ): SessionAgent {
-  return toPromiseAgent(
-    makeRemoteEffectAgent(options),
-    options.baseUrl.replace(/\/+$/u, ""),
-  );
+  const baseUrl = options.baseUrl.replace(/\/+$/u, "");
+  const fetch = options.fetch ?? globalThis.fetch;
+  const agent = toPromiseAgent(makeRemoteEffectAgent(options), baseUrl);
+  return Object.freeze({
+    ...agent,
+    session: (sessionId: string) => {
+      const session = agent.session(sessionId);
+      return Object.freeze({
+        ...session,
+        uploads: async () =>
+          (await agent.capabilities()).fileUploads === true
+            ? remoteSessionUpload(
+                `${sessionUrl(baseUrl, sessionId)}/uploads`,
+                fetch,
+              )
+            : null,
+      });
+    },
+  });
 }

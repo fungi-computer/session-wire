@@ -766,6 +766,7 @@ type Session = Readonly<{
   ) => Promise<CommandSettlement | undefined>;
   subscribe: (input) => AsyncIterable<SessionFrame>;
   watch: (input?) => Promise<SessionWatch>;
+  uploads?: () => Promise<SessionUpload | null>;
 }>;
 ```
 
@@ -897,6 +898,7 @@ const SessionCapabilitiesSchema: Struct<{
   title: Boolean;
   modelPreference: Boolean;
   extensions: Boolean;
+  fileUploads: optionalKey<Boolean>;
 }>;
 ```
 
@@ -921,16 +923,15 @@ Decode the engine's serialized capability response.
 
 #### Returns
 
-`object`
-
-| Name              | Type      | Default value    |
-| ----------------- | --------- | ---------------- |
-| `deleteSession`   | `boolean` | `Schema.Boolean` |
-| `branch`          | `boolean` | `Schema.Boolean` |
-| `fork`            | `boolean` | `Schema.Boolean` |
-| `title`           | `boolean` | `Schema.Boolean` |
-| `modelPreference` | `boolean` | `Schema.Boolean` |
-| `extensions`      | `boolean` | `Schema.Boolean` |
+| Name              | Type      | Default value    | Description                                                                |
+| ----------------- | --------- | ---------------- | -------------------------------------------------------------------------- |
+| `deleteSession`   | `boolean` | `Schema.Boolean` | -                                                                          |
+| `branch`          | `boolean` | `Schema.Boolean` | -                                                                          |
+| `fork`            | `boolean` | `Schema.Boolean` | -                                                                          |
+| `title`           | `boolean` | `Schema.Boolean` | -                                                                          |
+| `modelPreference` | `boolean` | `Schema.Boolean` | -                                                                          |
+| `extensions`      | `boolean` | `Schema.Boolean` | -                                                                          |
+| `fileUploads?`    | `boolean` | -                | Chat files can be saved on the Agent's Computer. Absent means they cannot. |
 
 ---
 

@@ -1,5 +1,24 @@
 # @fungi.computer/session-wire
 
+## 0.3.0
+
+### Minor Changes
+
+- Changes since 0.2.12:
+
+  - fix(chat): ask for a reload when an older page refuses a chat file
+  - fix(chat): keep every picked picture and file
+  - fix(chat): bound chat uploads and show sent files by name
+  - feat(chat): attach ordinary files and save them on the Agent's Computer
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.61.0
+  - @fungi.computer/mule@0.7.1
+  - @fungi.computer/mycelium@0.6.48
+
 ## 0.2.12
 
 ### Patch Changes

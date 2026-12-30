@@ -32,3 +32,4 @@
 | [session-attention](session-attention.md)   | -           |
 | [session-liveness](session-liveness.md)     | -           |
 | [settlement](settlement.md)                 | -           |
+| [uploads](uploads.md)                       | -           |
