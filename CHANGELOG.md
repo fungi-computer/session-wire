@@ -1,5 +1,19 @@
 # @fungi.computer/session-wire
 
+## 0.3.4
+
+### Patch Changes
+
+- Changes since 0.3.3:
+
+  - fix(agents): restrict unknown-work takeover to private person controls
+  - fix(shiitake): let a member claim unknown work on Resume
+
+- Updated dependencies
+- Updated dependencies
+  - @fungi.computer/agar@0.62.0
+  - @fungi.computer/mycelium@0.6.52
+
 ## 0.3.3
 
 ### Patch Changes

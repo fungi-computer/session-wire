@@ -208,14 +208,21 @@ export function createSessionHttpRoutes(
   listSessions: SessionAgent["listSessions"],
   createSession: SessionAgent["createSession"],
   deleteSession: SessionAgent["deleteSession"],
-  resolveExtensions: () =>
-    Promise<AgentExtensionControls> | AgentExtensionControls,
+  resolveExtensions: (
+    meta: Json | undefined,
+    request: Request,
+  ) => Promise<AgentExtensionControls> | AgentExtensionControls,
   capabilities: () => Promise<SessionCapabilities>,
 ) {
   return new Hono<SessionHttpEnv>()
     .get("/capabilities", async (context) => context.json(await capabilities()))
     .get("/extensions", async (context) =>
-      context.json(await (await resolveExtensions()).list(), 200),
+      context.json(
+        await (
+          await resolveExtensions(context.get("shiitakeMeta"), context.req.raw)
+        ).list(),
+        200,
+      ),
     )
     .post("/extensions/:extensionId/resume", async (context) => {
       const id = decodeClientIdentity(context.req.param("extensionId"));
@@ -225,7 +232,9 @@ export function createSessionHttpRoutes(
           400,
         );
       return context.json(
-        await (await resolveExtensions()).resume(id.success),
+        await (
+          await resolveExtensions(context.get("shiitakeMeta"), context.req.raw)
+        ).resume(id.success),
         200,
       );
     })
@@ -244,7 +253,7 @@ export function createSessionHttpRoutes(
         );
       return jsonResponse(
         await (
-          await resolveExtensions()
+          await resolveExtensions(context.get("shiitakeMeta"), context.req.raw)
         ).call(id.success, command.success, input.success),
       );
     })

@@ -49,14 +49,18 @@ export type StandardHostMetaResult =
 export type HostMetaOptions = Readonly<{
   schema: Schema.Codec<unknown, Json> | StandardHostMetaSchema;
   /**
-   * Join steering/continued work, or mark an unknown earlier cause. The host
-   * owns that marker's grammar; missing provenance never becomes an author.
+   * Join steering/continued work, mark an unknown earlier cause, or authorize
+   * a person's explicit resumption. For `resume`, return current unchanged
+   * only when this principal may take over incoming; otherwise keep incoming.
+   * Core never calls `resume` for an unattested or non-person command.
    */
   mergeWork?: (
     current: Json | undefined,
     incoming: Json | undefined,
-    kind: "steer" | "continuation" | "unknown",
+    kind: "steer" | "continuation" | "unknown" | "resume",
   ) => Json | undefined;
+  /** Host's live Session boundary for human takeover; non-private hosts refuse. */
+  canResumeWork?: (sessionId: string) => boolean;
   /**
    * Host-selected SQLite JSON path to its stable principal identity.
    * The host owns this metadata grammar. When bound metadata is present,
@@ -124,7 +128,7 @@ export function mergeHostWorkMeta(
   options: HostMetaOptions | undefined,
   current: Json | undefined,
   incoming: Json | undefined,
-  kind: "steer" | "continuation" | "unknown" = "steer",
+  kind: "steer" | "continuation" | "unknown" | "resume" = "steer",
 ): Json | undefined {
   const merged =
     options?.mergeWork === undefined
