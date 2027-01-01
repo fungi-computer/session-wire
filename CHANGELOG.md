@@ -1,5 +1,13 @@
 # @fungi.computer/session-wire
 
+## 0.3.15
+
+### Patch Changes
+
+- Changes since 0.3.14:
+
+  - fix(session-wire): describe held party picture context
+
 ## 0.3.14
 
 ### Patch Changes

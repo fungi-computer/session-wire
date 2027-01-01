@@ -1,6 +1,6 @@
 {
   "name": "@fungi.computer/session-wire",
-  "version": "0.3.14",
+  "version": "0.3.15",
   "author": "Levi <levi@technomancy.dev>",
   "private": false,
   "description": "Engine-neutral Session contracts, HTTP and SSE transport, and remote client",

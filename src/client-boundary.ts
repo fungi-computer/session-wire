@@ -131,12 +131,27 @@ const SendNowCommandSchema = Schema.Struct({
  * Agent, `party` is the other side's message while the Agent is held. It is
  * context for later runs, is idempotent by request id and starts no run.
  */
-const OperatorCommandSchema = Schema.Struct({
-  type: Schema.Literal("operator"),
-  requestId: boundedId,
-  author: Schema.Literals(["operator", "party"]),
-  text: PromptTextSchema,
-});
+const OperatorCommandSchema = Schema.Union([
+  Schema.Struct({
+    type: Schema.Literal("operator"),
+    requestId: boundedId,
+    author: Schema.Literal("operator"),
+    text: PromptTextSchema,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("operator"),
+    requestId: boundedId,
+    author: Schema.Literal("party"),
+    text: PromptCommandSchema.fields.text,
+    images: PromptCommandSchema.fields.images,
+  }).check(
+    Schema.makeFilter(
+      (value) =>
+        (value.text.length > 0 || (value.images?.length ?? 0) > 0) &&
+        promptBytes(value.text, value.images) <= maximumPromptBytes,
+    ),
+  ),
+]);
 const BranchCommandSchema = Schema.Struct({
   type: Schema.Literal("branch"),
   entryId: boundedId,
@@ -401,7 +416,11 @@ export type BranchCommand = Extract<
   Readonly<{ type: "branch" }>
 >;
 
-/** Public command that records one operator or party line without a run. */
+/**
+ * Record one operator or party line without starting a run.
+ * A held party line may carry text, pictures, or both. Its pictures are user
+ * context for the next run; an operator answer stays text-only.
+ */
 export type OperatorCommand = Extract<
   SessionCommand,
   Readonly<{ type: "operator" }>

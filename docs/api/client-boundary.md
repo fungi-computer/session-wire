@@ -115,7 +115,9 @@ type OperatorCommand = Extract<
 >;
 ```
 
-Public command that records one operator or party line without a run.
+Record one operator or party line without starting a run. A held party line may
+carry text, pictures, or both. Its pictures are user context for the next run;
+an operator answer stays text-only.
 
 ---
 
@@ -390,60 +392,54 @@ One user-set Session title: trimmed, single-line and bounded.
 ### SessionCommandSchema
 
 ```ts
-const SessionCommandSchema: Union<
-  readonly [
-    Struct<{
-      delivery: Literals<readonly ["steer", "followUp"]>;
-      requestId: String;
-      type: Literal<"prompt">;
-      text: String;
-      images: optionalKey<
-        $Array<
-          Struct<{
-            type: Literal<"image">;
-            data: String;
-            mimeType: String;
-          }>
-        >
-      >;
-    }>,
-    Struct<{
-      type: Literal<"abort">;
-    }>,
-    Struct<{
-      commandId: String;
-      onlyIfPending: optional<Boolean>;
-      type: Literal<"cancel">;
-    }>,
-    Struct<{
-      commandId: String;
-      type: Literal<"send_now">;
-    }>,
-    Struct<{
-      type: Literal<"branch">;
-      entryId: String;
-    }>,
-    Struct<{
-      type: Literal<"fork">;
-      entryId: String;
-    }>,
-    Struct<{
-      type: Literal<"operator">;
-      requestId: String;
-      author: Literals<readonly ["operator", "party"]>;
-      text: String;
-    }>,
-    Struct<{
-      type: Literal<"compact">;
-      requestId: String;
-      instructions: optionalKey<String>;
-    }>,
-    Struct<{
-      type: Literal<"title">;
-      title: NullOr<String>;
-    }>,
-  ]
->;
+const SessionCommandSchema: Union<readonly [Struct<{
+  delivery: Literals<readonly ["steer", "followUp"]>;
+  requestId: String;
+  type: Literal<"prompt">;
+  text: String;
+  images: optionalKey<$Array<Struct<{
+     type: Literal<"image">;
+     data: String;
+     mimeType: String;
+  }>>>;
+}>, Struct<{
+  type: Literal<"abort">;
+}>, Struct<{
+  commandId: String;
+  onlyIfPending: optional<Boolean>;
+  type: Literal<"cancel">;
+}>, Struct<{
+  commandId: String;
+  type: Literal<"send_now">;
+}>, Struct<{
+  type: Literal<"branch">;
+  entryId: String;
+}>, Struct<{
+  type: Literal<"fork">;
+  entryId: String;
+}>, Union<readonly [Struct<{
+  type: Literal<"operator">;
+  requestId: String;
+  author: Literal<"operator">;
+  text: String;
+}>, Struct<{
+  type: Literal<"operator">;
+  requestId: String;
+  author: Literal<"party">;
+  text: String;
+  images: optionalKey<$Array<Struct<{
+     type: Literal<...>;
+     data: String;
+     mimeType: String;
+  }>>>;
+}>]>, Struct<{
+  type: Literal<"compact">;
+  requestId: String;
+  instructions: optionalKey<String>;
+}>, Struct<{
+  type: Literal<"title">;
+  title: NullOr<String>;
+}>]>;
 ```
 
 The complete closed Session command vocabulary.
@@ -629,6 +625,13 @@ function decodeClientSessionCommand(...stated): Result<
       images?: readonly object[];
     }
   | {
+      type: "operator";
+      requestId: string;
+      author: "party";
+      text: string;
+      images?: readonly object[];
+    }
+  | {
       type: "compact";
       requestId: string;
       instructions?: string;
@@ -656,7 +659,7 @@ function decodeClientSessionCommand(...stated): Result<
   | {
       type: "operator";
       requestId: string;
-      author: "operator" | "party";
+      author: "operator";
       text: string;
     }
   | {
@@ -679,13 +682,15 @@ Decode one closed command before engine admission.
 
 `Result`\< \| \{ `delivery`: `"steer"` \| `"followUp"`; `requestId`: `string`;
 `type`: `"prompt"`; `text`: `string`; `images?`: readonly `object`[]; \} \| \{
-`type`: `"compact"`; `requestId`: `string`; `instructions?`: `string`; \} \| \{
-`type`: `"abort"`; \} \| \{ `commandId`: `string`; `onlyIfPending?`: `boolean`;
-`type`: `"cancel"`; \} \| \{ `commandId`: `string`; `type`: `"send_now"`; \} \|
-\{ `type`: `"branch"`; `entryId`: `string`; \} \| \{ `type`: `"fork"`;
-`entryId`: `string`; \} \| \{ `type`: `"operator"`; `requestId`: `string`;
-`author`: `"operator"` \| `"party"`; `text`: `string`; \} \| \{ `type`:
-`"title"`; `title`: `string` \| `null`; \}, `SchemaError`\>
+`type`: `"operator"`; `requestId`: `string`; `author`: `"party"`; `text`:
+`string`; `images?`: readonly `object`[]; \} \| \{ `type`: `"compact"`;
+`requestId`: `string`; `instructions?`: `string`; \} \| \{ `type`: `"abort"`; \}
+\| \{ `commandId`: `string`; `onlyIfPending?`: `boolean`; `type`: `"cancel"`; \}
+\| \{ `commandId`: `string`; `type`: `"send_now"`; \} \| \{ `type`: `"branch"`;
+`entryId`: `string`; \} \| \{ `type`: `"fork"`; `entryId`: `string`; \} \| \{
+`type`: `"operator"`; `requestId`: `string`; `author`: `"operator"`; `text`:
+`string`; \} \| \{ `type`: `"title"`; `title`: `string` \| `null`; \},
+`SchemaError`\>
 
 ---
 
@@ -699,6 +704,13 @@ function decodeClientSessionCommandRequest(...stated): Result<
           delivery: "steer" | "followUp";
           requestId: string;
           type: "prompt";
+          text: string;
+          images?: readonly object[];
+        }
+      | {
+          type: "operator";
+          requestId: string;
+          author: "party";
           text: string;
           images?: readonly object[];
         }
@@ -730,7 +742,7 @@ function decodeClientSessionCommandRequest(...stated): Result<
       | {
           type: "operator";
           requestId: string;
-          author: "operator" | "party";
+          author: "operator";
           text: string;
         }
       | {
@@ -754,14 +766,15 @@ Decode the HTTP command envelope.
 
 `Result`\<\{ `command`: \| \{ `delivery`: `"steer"` \| `"followUp"`;
 `requestId`: `string`; `type`: `"prompt"`; `text`: `string`; `images?`: readonly
-`object`[]; \} \| \{ `type`: `"compact"`; `requestId`: `string`;
-`instructions?`: `string`; \} \| \{ `type`: `"abort"`; \} \| \{ `commandId`:
-`string`; `onlyIfPending?`: `boolean`; `type`: `"cancel"`; \} \| \{ `commandId`:
-`string`; `type`: `"send_now"`; \} \| \{ `type`: `"branch"`; `entryId`:
-`string`; \} \| \{ `type`: `"fork"`; `entryId`: `string`; \} \| \{ `type`:
-`"operator"`; `requestId`: `string`; `author`: `"operator"` \| `"party"`;
-`text`: `string`; \} \| \{ `type`: `"title"`; `title`: `string` \| `null`; \};
-\}, `SchemaError`\>
+`object`[]; \} \| \{ `type`: `"operator"`; `requestId`: `string`; `author`:
+`"party"`; `text`: `string`; `images?`: readonly `object`[]; \} \| \{ `type`:
+`"compact"`; `requestId`: `string`; `instructions?`: `string`; \} \| \{ `type`:
+`"abort"`; \} \| \{ `commandId`: `string`; `onlyIfPending?`: `boolean`; `type`:
+`"cancel"`; \} \| \{ `commandId`: `string`; `type`: `"send_now"`; \} \| \{
+`type`: `"branch"`; `entryId`: `string`; \} \| \{ `type`: `"fork"`; `entryId`:
+`string`; \} \| \{ `type`: `"operator"`; `requestId`: `string`; `author`:
+`"operator"`; `text`: `string`; \} \| \{ `type`: `"title"`; `title`: `string` \|
+`null`; \}; \}, `SchemaError`\>
 
 ---
 
