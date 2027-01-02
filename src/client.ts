@@ -513,8 +513,8 @@ export type SessionSnapshot = Readonly<{
   extensions: SessionExtensionSlots;
   /** Open requests for human attention from extensions. */
   attention: readonly SessionAttention[];
-  /** Context use at the tip; before reads carry this tip figure too, and it
-   * is absent before the Session has context. */
+  /** Context use at the tip; before reads carry this tip figure too.
+   * Absent when the Session has no context or its size has not been counted. */
   context?: SessionContext;
 }>;
 
@@ -567,8 +567,8 @@ export type SessionFrame =
       /**
        * Context use at the Session tip when the update moved history and is
        * the final page; live pages with more to come and non-final replay pages
-       * carry no figure. Absent before the Session has context; absent figures
-       * leave the last one in place.
+       * carry no figure. A missing figure clears the preceding count and window:
+       * the Session may have no context, or its size may not have been counted.
        */
       context?: SessionContext;
     }>

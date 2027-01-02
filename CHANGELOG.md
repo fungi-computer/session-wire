@@ -1,5 +1,16 @@
 # @fungi.computer/session-wire
 
+## 0.3.19
+
+### Patch Changes
+
+- Changes since 0.3.18:
+
+  - fix(parakeet): clear unavailable context figures
+
+- Updated dependencies
+  - @fungi.computer/mycelium@0.6.57
+
 ## 0.3.18
 
 ### Patch Changes
